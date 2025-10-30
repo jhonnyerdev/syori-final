@@ -1,0 +1,671 @@
+{% extends '/dashboard/plantilla-comun.html'%}
+{% block content %}
+<script>
+  var movilidadesData = JSON.parse('{{ movilidades_json | tojson }}');
+  var categoriasData = JSON.parse('{{ categorias_json | tojson }}');
+  var documentosDaTa = JSON.parse('{{ documentos_json | tojson }}');
+</script>
+
+<style>
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 20px;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    color: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+
+  .description {
+    font-size: 1.1rem;
+    opacity: 0.9;
+  }
+
+  .main-content {
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+  }
+
+  .nestable-container {
+    flex: 1;
+    min-width: 300px;
+    background-color: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .controls {
+    flex: 0 0 300px;
+    background-color: white;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .nestable {
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .nestable-item {
+    margin-bottom: 10px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  }
+
+  .nestable-item-header {
+    background-color: #f8f9fa;
+    padding: 12px 15px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-left: 4px solid #2a5298;
+    transition: all 0s ease;
+  }
+
+
+  .nestable-item-header:hover {
+    background-color: #e9ecef;
+  }
+
+  .nestable-item-header i {
+    color: #6c757d;
+    transition: transform 0s ease;
+  }
+
+  .nestable-item-header-categoria {
+    background-color: #f8f9fa;
+    padding: 12px 15px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-left: 4px solid #2a5298;
+    transition: all 0s ease;
+  }
+
+
+  .nestable-item-header-categoria:hover {
+    background-color: #e9ecef;
+  }
+
+  .nestable-item-header-categoria i {
+    color: #6c757d;
+    transition: transform 0s ease;
+  }
+
+  .nestable-item-content {
+    background-color: white;
+    padding: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0s ease;
+  }
+
+  .nestable-item.expanded .nestable-item-content {
+    max-height: 100%;
+    padding: 15px;
+  }
+
+  .nestable-item.expanded .nestable-item-content-categoria {
+    max-height: 100%;
+    padding: 15px;
+  }
+
+
+  .nestable-item.expanded .nestable-item-header i.fa-chevron-right {
+    transform: rotate(90deg);
+  }
+
+  .document-item {
+    padding: 10px 15px;
+    background-color: #f8f9fa;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-left: 3px solid #28a745;
+  }
+
+  .document-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .document-actions i {
+    cursor: pointer;
+    color: #6c757d;
+    transition: color 0.2s;
+  }
+
+  .document-actions i:hover {
+    color: #2a5298;
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  select,
+  input {
+    width: 100%;
+    padding: 10px 15px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: border-color 0s;
+  }
+
+  select:focus,
+  input:focus {
+    outline: none;
+    border-color: #2a5298;
+    box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+  }
+
+  .btn {
+    display: inline-block;
+    padding: 10px 20px;
+    background-color: #2a5298;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    transition: background-color 0s;
+    width: 100%;
+    text-align: center;
+  }
+
+  .btn-success {
+    background-color: #28a745;
+  }
+
+  .btn-success:hover {
+    background-color: #218838;
+  }
+
+  .movilidad-type {
+    background-color: #e7f1ff;
+    border-left: 4px solid #2a5298;
+  }
+
+  .categoria-type {
+    background-color: #f0f8ff;
+    border-left: 4px solid #17a2b8;
+  }
+
+  .empty-message {
+    text-align: center;
+    padding: 20px;
+    color: #6c757d;
+    font-style: italic;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .action-buttons .btn {
+    flex: 1;
+  }
+
+  @media (max-width: 768px) {
+    .main-content {
+      flex-direction: column;
+    }
+
+    .controls {
+      flex: 1;
+    }
+  }
+</style>
+<div class="pcoded-content">
+  <!-- [ breadcrumb ] start -->
+  <div>
+    <div class="row align-items-center">
+      <div class="col-md-12">
+        <h5 class="m-b-10">Documentación ORI</h5>
+      </div>
+    </div>
+  </div>
+  <!-- [ breadcrumb ] end -->
+  <!-- Barra de búsqueda, filtro y botón -->
+  <div class="main-content">
+    <div class="nestable-container">
+
+      <div class="nestable" id="documentStructure">
+        <!-- Estructura generada dinámicamente -->
+      </div>
+    </div>
+
+    <div class="controls">
+      <h4>Gestión de Categorías</h4>
+      <div class="form-group" id="selectCategorias">
+        <label for="movilidadType">Tipo de Movilidad</label>
+        <select id="movilidadType">
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="categoriaName">Nombre de Categoría</label>
+        <input type="text" id="categoriaName" placeholder="Ingresa el nombre de la categoría" required>
+      </div>
+      <button class="btn btn-success" id="addCategoria">
+        <i class="fas fa-plus"></i> Agregar Categoría
+      </button>
+
+
+
+      <form id="form_crear_documento" class="form-group" style="margin-top: 30px;">
+        <h4>Gestión de Documentos</h4>
+        <div>
+          <label for="documentName">Nombre del Documento</label>
+          <input required type="text" name="nombre">
+        </div>
+        <div>
+          <label class="form-label" for="exampleTextarea">Descripción (opcional)</label>
+          <textarea class="form-control" name="descripcion" rows="3" style="height: 56px;"></textarea>
+        </div>
+        <div>
+          <label  class="form-label" for="exampleTextarea">Archivo (opcional)</label>
+          <input type="file" accept=".pdf,.doc,.docx,.png,.xlsx,.jpg,.jpeg,.img,.pptx" name="file">
+        </div>
+
+        <div>
+          <label for="selectCategoria">Seleccionar Categoría</label>
+          <select id="selectCategoria" required name="id_categoria">
+            <!-- Opciones generadas dinámicamente -->
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary has-ripple">Submit<span class="ripple ripple-animate"
+            style="height: 86.375px; width: 86.375px; animation-duration: 0.7s; animation-timing-function: linear; background: rgb(255, 255, 255); opacity: 0.4; top: -19.3594px; left: 30.8125px;"></span></button>
+
+        <!--<div class="action-buttons">
+          <button class="btn btn-secondary" id="expandAll">
+            <i class="fas fa-expand"></i> Expandir Todo
+          </button>
+          <button class="btn btn-secondary" id="collapseAll">
+            <i class="fas fa-compress"></i> Contraer Todo
+          </button>
+        </div> -->
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Transformar los datos
+    var docs_categorias = movilidadesData.map(movilidad => {
+      var categoriasDeMovilidad = categoriasData
+        .filter(categoria => categoria.id_tipo_movilidad === movilidad.id)
+        .map(categoria => {
+          var documentosDeCategoria = documentosDaTa
+            .filter(documento => documento.id_categoria === categoria.id)
+            .map(documento => ({
+              id: documento.id,
+              file_name:documento.file_name,
+              nombre: documento.nombre,
+              descripcion:documento.descripcion
+            }));
+
+          return {
+            id: categoria.id,
+            nombre: categoria.nombre.charAt(0).toUpperCase() + categoria.nombre.slice(1),
+            documentos: documentosDeCategoria
+          };
+        });
+
+      return {
+        id: movilidad.id,
+        nombre: movilidad.nombre,
+        categorias: categoriasDeMovilidad
+      };
+    });
+
+    // Función para renderizar la estructura de documentos
+    function renderDocumentStructure() {
+      var container = document.getElementById('documentStructure');
+      container.innerHTML = '';
+
+      docs_categorias.forEach(movilidad => {
+        var movilidadElement = document.createElement('div');
+        movilidadElement.className = 'nestable-item movilidad-type';
+        movilidadElement.setAttribute('data-id', movilidad.id);
+        movilidadElement.innerHTML = `
+        <div class="nestable-item-header" data-type="movilidad">
+          <span><i class="fas fa-arrow-right"></i> ${movilidad.nombre}</span>
+          <i class="fas fa-chevron-right"></i>
+        </div>
+        <div class="nestable-item-content">
+          ${movilidad.categorias.length > 0 ?
+            movilidad.categorias.map(categoria => `
+              <div class="nestable-item categoria-type" data-id="${categoria.id}">
+                <div class="nestable-item-header-categoria" data-type="categoria">
+                  <span><i class="fas fa-folder"></i> ${categoria.nombre}</span>
+                  <i class="fas fa-chevron-right"></i>
+                </div>
+                <div class="nestable-item-content" style="display:none;">
+                  ${categoria.documentos.length > 0 ?
+                categoria.documentos.map(documento => `
+                      <div class="document-item">
+                        <span>${documento.nombre}</span>
+                        <div class="document-actions">
+                          ${ documento.file_name ? 
+                          "<i class='fas title='Vista Previa'>👁️‍🗨️</i><i class='fas fa-download' title='Descargar'>":
+                             ""}
+                            </i>
+                          <!-- <i class="fas fa-edit" title="Editar"></i> -->
+                          <i class="fas fa-trash" title="Eliminar" onclick="eliminarDocumento(${documento.id});"></i>
+                        </div>
+                      </div>
+                    `).join('') :
+                '<div class="empty-message">No hay documentos en esta categoría</div>'
+              }
+                </div>
+              </div>
+            `).join('') :
+            '<div class="empty-message">No hay categorías en este tipo de movilidad</div>'
+          }
+        </div>
+      `;
+        container.appendChild(movilidadElement);
+      });
+
+      // Agregar event listeners corregidos
+      initializeExpandCollapse();
+      updateCategoriaSelect();
+    }
+
+    // Función para inicializar los eventos de expandir/contraer
+    function initializeExpandCollapse() {
+      document.querySelectorAll('.nestable-item-header').forEach(header => {
+        header.addEventListener('click', function (e) {
+          e.stopPropagation(); // Prevenir propagación del evento
+
+          const parentItem = this.parentElement;
+          const isExpanded = parentItem.classList.contains('expanded');
+
+          // Si queremos comportamiento individual (solo este elemento)
+          parentItem.classList.toggle('expanded');
+
+          // Opcional: Si quieres que al expandir uno se contraigan los demás
+          // document.querySelectorAll('.nestable-item.expanded').forEach(item => {
+          //   if (item !== parentItem) {
+          //     item.classList.remove('expanded');
+          //   }
+          // });
+        });
+      });
+      document.querySelectorAll('.nestable-item-header-categoria').forEach(header => {
+        header.addEventListener('click', function (e) {
+          e.stopPropagation(); // Prevenir propagación del evento
+
+          const parentItem = this.parentElement;
+          if (parentItem.children[1].style.display === "") {
+            parentItem.children[1].style.display = "none";
+          }
+          else {
+            parentItem.children[1].style.display = "";
+          }
+        });
+      });
+    }
+
+    // Función para actualizar el selector de categorías
+    function updateCategoriaSelect() {
+      var select = document.getElementById('selectCategoria');
+      select.innerHTML = '';
+
+      docs_categorias.forEach(movilidad => {
+        var optGroup = document.createElement('optgroup');
+        optGroup.label = movilidad.nombre;
+
+        movilidad.categorias.forEach(categoria => {
+          var option = document.createElement('option');
+          option.value = categoria.id;
+          option.textContent = categoria.nombre;
+          optGroup.appendChild(option);
+        });
+
+        select.appendChild(optGroup);
+      });
+    }
+
+    // Función para agregar una nueva categoría
+    document.getElementById('addCategoria').addEventListener('click', async function () {
+      var movilidadType = document.getElementById('movilidadType').value;
+      var categoriaName = document.getElementById('categoriaName').value.trim();
+
+      if (!categoriaName) {
+        alert('Por favor, ingresa un nombre para la categoría');
+        return;
+      }
+
+      var movilidad = docs_categorias.find(ca => ca.id === parseInt(movilidadType, 10));
+      if (movilidad) {
+        try {
+          const formData = new FormData();
+          formData.append("nombre", categoriaName);
+          formData.append("id_tipo_movilidad", movilidad.id);
+          const response = await fetch("/api/categoria_doc", {
+            method: "POST",
+            body: formData,
+            redirect: "follow",
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: data.message || "Error al crear categoria",
+            });
+            return;
+          }
+
+          var nuevaCategoria = {
+            id: data.programa_academico.id,
+            nombre: data.programa_academico.nombre,
+            documentos: []
+          };
+
+          movilidad.categorias.push(nuevaCategoria);
+          renderDocumentStructure();
+          document.getElementById('categoriaName').value = '';
+
+          Swal.fire({
+            icon: "success",
+            title: "Categoria creado",
+            text: data.message || "El categoria se ha creado exitosamente.",
+          });
+
+        } catch (error) {
+          console.error("Error al crear categoria:", error);
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "Ocurrió un error al crear el categoria. Por favor, intente nuevamente.",
+          });
+        }
+      }
+    });
+
+    // Función para agregar un nuevo documento
+
+    // Funciones para expandir y contraer todo
+    /*   document.getElementById('expandAll').addEventListener('click', function () {
+        document.querySelectorAll('.nestable-item').forEach(item => {
+          item.classList.add('expanded');
+        });
+      }); */
+
+    /*   document.getElementById('collapseAll').addEventListener('click', function () {
+        document.querySelectorAll('.nestable-item').forEach(item => {
+          item.classList.remove('expanded');
+        });
+      });
+     */
+
+
+
+
+    // Llenar selector de tipos de movilidad
+    selectCategoria = document.getElementById("movilidadType");
+    selectCategoria.innerHTML = '';
+    movilidadesData.forEach(movilidad => {
+      selectCategoria.innerHTML += `<option value="${movilidad.id}">${movilidad.nombre}</option>`
+    });
+
+
+    async function eliminarDocumento(id_documento) {
+      const result = await Swal.fire({
+        title: "¿Estás seguro?",
+        text: "No hay vuelta atrás",
+        type: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#3085d6",
+        cancelButtonColor: "#d33",
+        confirmButtonText: "Sí, eliminar",
+      });
+      if (!result.value) {
+        return;
+      }
+      try {
+        const response = await fetch(`/api/doc_ori/${id_documento}`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+        });
+
+        if (response.ok) {
+          docs_categorias.forEach(movilidad => {
+            movilidad.categorias.forEach(categoria => {
+              var documentoIndex = categoria.documentos.findIndex(doc => doc.id === id_documento);
+              if (documentoIndex !== -1) {
+                // Eliminar el documento encontrado
+                categoria.documentos.splice(documentoIndex, 1);
+                renderDocumentStructure();
+              }
+
+            });
+          });
+          await Swal.fire({
+            type: "success",
+            title: "Eliminado",
+            text: "Documento eliminado con éxito",
+            timer: 2000,
+            showConfirmButton: false,
+          });
+        } else {
+          console.log("Fallo la eliminación con status:", response.status);
+          throw new Error("No se pudo eliminar el documento");
+        }
+      } catch (error) {
+        console.error("Error al eliminar documento:", error);
+        await Swal.fire({
+          type: "error",
+          title: "Error",
+          text: "Ocurrió un error al eliminar el documento",
+        });
+        filaSeleccionada = false;
+        idSeleccionado = false;
+      }
+    }
+
+
+    document.getElementById("form_crear_documento").addEventListener("submit", async function (event) {
+      event.preventDefault(); // Evita el comportamiento predeterminado del formulario
+
+      // Crear el objeto FormData desde el formulario
+      const formData = new FormData(event.target);
+      // Llamar a la función para crear el programa académico con el FormData
+      await crearProgramaAcademico(formData);
+    /*   $("#exampleModalCenter").modal("hide"); */
+    });
+
+    async function crearProgramaAcademico(formData) {
+      try {
+        const response = await fetch("/api/doc_ori", {
+          method: "POST",
+          body: formData,
+          redirect: "follow",
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          Swal.fire({
+            type: "error", // Cambiado de "type" a "icon"
+            title: "Error",
+            text: data.message || "Error al registrar documento",
+          });
+          return; // Importante: salir de la función si hay error
+        }
+        // Encontrar la categoría en todos los niveles
+        var categoriaEncontrada = null;
+        var movilidadEncontrada = null;
+
+        docs_categorias.forEach(movilidad => {
+          movilidad.categorias.forEach(categoria => {
+            if (categoria.id == data.documento.id_categoria) {
+              categoriaEncontrada = categoria;
+              movilidadEncontrada = movilidad;
+            }
+          });
+        });
+
+        if (categoriaEncontrada) {
+          // Crear nuevo documento
+          var nuevoDocumento = {
+            id: data.documento.id,
+            nombre: data.documento.nombre
+          };
+
+          categoriaEncontrada.documentos.push(nuevoDocumento);
+          renderDocumentStructure();
+        }
+
+        Swal.fire({
+          type: "success", // Cambiado de "type" a "icon"
+          title: "Programa creado",
+          text: data.message || "El documento se ha creado exitosamente.",
+        });
+
+      } catch (error) {
+        console.error("Error al registrar documento", error);
+        Swal.fire({
+          type: "error",
+          title: "Error",
+          text: "Ocurrió un error al crear el documento. Por favor, intente nuevamente.",
+        });
+      }
+    }
+
+    // Inicializar la aplicación
+    document.addEventListener('DOMContentLoaded', function () {
+      renderDocumentStructure();
+    });
+
+
+
+
+  </script>
+  <!-- [ Main Content ] start -->
+
+  <!-- <script src="/src/js/pages/administrador/programas_academicos.js"></script> -->
+  {% endblock %}

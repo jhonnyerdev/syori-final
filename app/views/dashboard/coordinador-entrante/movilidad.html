@@ -1,0 +1,308 @@
+{% extends '/dashboard/plantilla-comun.html'%} {% block content %}
+<script>
+    var movilidadSalienteData = {
+        id: 1231,
+        nombre_movilidad: "Intercambio alizan x mexico",
+        tipo_movilidad: "intercambio beca",
+        nombre_estudiante: "pepito perez caremonda",
+
+        fecha_registro: "2025-10-28",
+
+        estado: "realizando",
+        institucion_origen: "universidad nacional de mexico",
+        pais_origen: "méxico",
+        fecha_finalizacion: null,
+        docs_movilidad_json: [
+            {
+                nombre: "pasaporte",
+                file_name: "djskd.pdf",
+            },
+            {
+                nombre: "calificaciones",
+                file_name: "dfffd.pdf",
+            },
+        ],
+    };
+</script>
+<div class="pcoded-content">
+    <!-- Encabezado -->
+    <a href="/movilidades_inc" class="btn btn-light" style="background-color: #ffffff; color: #000000;">
+                        <i class="feather icon-arrow-left"></i> VOLVER
+                    </a>
+    <div class="header text-center">
+        <h3>Proceso de Movilidad Académica Entrante</h3>
+        <!-- <p class="lead">Detalles de postulación</p> -->
+    </div>
+
+    <!-- Contenido dinámico -->
+    <div id="contenido-movilidad">
+        <!-- El contenido se cargará dinámicamente con JavaScript -->
+    </div>
+</div>
+
+<script>
+    function buscarNombreDocumento(id) {
+        const x = docsOriData.find((r) => r.id === id);
+        return x ? x.nombre : null;
+    }
+    // Datos de movilidad académica - Puedes cambiar entre el objeto completo y {} vacío para probar
+
+    // Función para verificar si el objeto está vacío
+    function objetoVacio(obj) {
+        return Object.keys(obj).length === 0;
+    }
+
+    // Función para formatear fechas
+    function formatearFecha(fecha) {
+        const opciones = { year: "numeric", month: "long", day: "numeric" };
+        return new Date(fecha).toLocaleDateString("es-ES", opciones);
+    }
+
+    // Función para capitalizar texto
+    function capitalizar(texto) {
+        return texto.charAt(0).toUpperCase() + texto.slice(1);
+    }
+
+    // Función para obtener la clase del badge según el estado
+    function obtenerClaseEstado(estado) {
+        switch (estado) {
+            case "cancelada":
+                return "bg-danger";
+            case "realizando":
+                return "bg-success";
+            case "finalizada":
+                return "bg-warning";
+            default:
+                return "bg-secondary";
+        }
+    }
+
+    // Función para mostrar el estado vacío
+    function mostrarEstadoVacio() {
+        const contenido = document.getElementById("contenido-movilidad");
+        contenido.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">
+                        <i class="bi bi-folder-x"></i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" fill="currentColor" class="bi bi-folder-x" viewBox="0 0 16 16">
+                            <path d="M.54 3.87.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3h3.982a2 2 0 0 1 1.992 2.181L15.546 8H14.54l.265-2.91A1 1 0 0 0 13.81 4H2.19a1 1 0 0 0-.996 1.09l.637 7a1 1 0 0 0 .995.91H9v1H2.826a2 2 0 0 1-1.991-1.819l-.637-7a2 2 0 0 1 .342-1.31zm6.339-1.577A1 1 0 0 0 6.172 2H2.5a1 1 0 0 0-1 .981l.006.139C1.72 3.042 1.95 3 2.19 3h5.396l-.707-.707z"/>
+                            <path d="M11.854 10.146a.5.5 0 0 0-.707.708L12.293 12l-1.146 1.146a.5.5 0 0 0 .707.708L13 12.707l1.146 1.147a.5.5 0 0 0 .708-.708L13.707 12l1.147-1.146a.5.5 0 0 0-.707-.708L13 11.293l-1.146-1.147z"/>
+                        </svg>
+                    </div>
+                    <h3>No estás participando en ningún programa de movilidad estudiantil</h3>
+                    
+                </div>
+            `;
+    }
+
+    // Función para cargar los datos en la página
+    function cargarmovilidadSalienteData() {
+        const contenido = document.getElementById("contenido-movilidad");
+
+        // Verificar si el objeto está vacío
+        if (objetoVacio(movilidadSalienteData)) {
+            mostrarEstadoVacio();
+            return;
+        }
+
+        // Si hay datos, mostrar la información de movilidad
+        contenido.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card info-card">
+                            <div class="card-header bg-primary text-white" style="background-color:#d6d6d6 !important">
+                                <h5 class="mb-0">Información de la Movilidad</h5>
+                            </div>
+                            <div class="card-body" id="convocatoria-info">
+                                <!-- Los datos se cargarán dinámicamente con JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card info-card">
+                            <div class="card-header bg-success text-white" style="background-color:#d6d6d6 !important">
+                                <h5 class="mb-0">Destino de Movilidad</h5>
+                            </div>
+                            <div class="card-body" id="destino-info">
+                                <!-- Los datos se cargarán dinámicamente con JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <form id="form_crear_documento" class="form-group" style=" margin-top: 30px;
+    display: flex
+;
+    flex-direction: row;">
+                    <div>
+                        <label for="documentName">Nombre del Documento</label>
+                        <input required="" type="text" name="nombre">
+                    </div>
+                    <div>
+                        <label class="form-label" for="exampleTextarea">Archivo</label>
+                        <input type="file" accept=".pdf,.doc,.docx,.png,.xlsx,.jpg,.jpeg,.img,.pptx" name="file">
+                    </div>
+                    <button type="submit" class="btn btn-primary has-ripple">Guardar</button>
+                </form>
+
+
+                <!-- Tabla de documentos -->
+
+                <div class="card document-table">
+                    <div class="card-header bg-info text-white" style="background-color:#009dff !important">
+                        <h5 class="mb-0" style="color:white">Proceso de Movilidad</h5>
+                        <p><strong>Estado:</strong>
+                            <span id="estado-postulacion" class="badge bg-warning text-dark status-badge"></span>
+                        <strong>Fecha Finalizacion: ${movilidadSalienteData.fecha_finalizacion} </strong>
+                            <span id="estado-postulacion" class="badge bg-warning text-dark status-badge"></span>
+                        </p>
+                    </div>
+                    <div class="card-body">
+                        
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th style="display: none"></th>
+                                        <th>Documento</th>
+                                        <th>Documento Subido</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-documentos">
+                                    <!-- Los documentos se cargarán dinámicamente con JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+        // Información de la convocatoria
+        const convocatoriaInfo = document.getElementById("convocatoria-info");
+        convocatoriaInfo.innerHTML = `
+                <p><strong>Nombre:</strong> ${movilidadSalienteData.nombre_movilidad
+            }</p>
+                <p><strong>Programa Movilidad:</strong> ${movilidadSalienteData.tipo_movilidad
+            }</p>
+                <p><strong>Estudiante:</strong> ${movilidadSalienteData.nombre_estudiante
+            }</p>
+                <p><strong>Fecha Registro:</strong> ${formatearFecha(
+                movilidadSalienteData.fecha_registro
+            )}</p>
+            `;
+
+        // Información del destino
+        const destinoInfo = document.getElementById("destino-info");
+        destinoInfo.innerHTML = `
+                <p><strong>País destino:</strong> ${capitalizar(
+            movilidadSalienteData.pais_origen
+        )}</p>
+                <p><strong>Institución destino:</strong> ${capitalizar(
+            movilidadSalienteData.institucion_origen
+        )}</p>
+            `;
+
+        // Estado de la postulación
+        const estadoPostulacion = document.getElementById("estado-postulacion");
+        estadoPostulacion.textContent = capitalizar(movilidadSalienteData.estado);
+
+        // Tabla de documentos
+        const tablaDocumentos = document.getElementById("tabla-documentos");
+        tablaDocumentos.innerHTML = "";
+
+        movilidadSalienteData.docs_movilidad_json.forEach((doc) => {
+            const fila = document.createElement("tr");
+            const nombreArchivo = doc.file_name ? doc.file_name : "No cargado";
+            const claseEstado = obtenerClaseEstado(doc.estado);
+            fila.innerHTML = `
+                    <td style="display: none">${doc.file_name}</td>
+                    <td> ${doc.nombre} </td>                    
+                    <td>${doc.file_name
+                    ? "<a style='color: #1b8bd1;' href='/api/postulacion/download/" +
+                    movilidadSalienteData.id_postulacion +
+                    "/" +
+                    doc.id_doc_ori +
+                    "?t=" +
+                    Date.now() +
+                    "'>descargar</a><i class='fas fa-download' title='Descargar'>"
+                    : "vacio"
+                }&nbsp;&nbsp;&nbsp;&nbsp;
+                    <input id=filePostulacion" + doc.id_doc_ori + " type='file' accept='.pdf,.doc,.docx,.png,.xlsx,.jpg,.jpeg,.img,.pptx' name='file'>
+                        <button class='btn btn-primary' onclick='prepararDocumento(" + doc.id_doc_ori + ")'>Guardar</button>
+                        <button class='btn btn-danger' onclick='prepararDocumento(" + doc.id_doc_ori + ")'>Eliminar</button>              
+                    </td>
+                `;
+
+            tablaDocumentos.appendChild(fila);
+        });
+    }
+
+    // Cargar los datos cuando la página esté lista
+    document.addEventListener("DOMContentLoaded", cargarmovilidadSalienteData);
+</script>
+<script>
+    async function prepararDocumento(id_doc_ori) {
+        // Obtener el input del archivo
+        const inputFile = document.getElementById(`filePostulacion${id_doc_ori}`);
+        const file = inputFile.files[0]; // Obtiene el primer archivo seleccionado
+
+        if (!file) {
+            alert("Por favor, selecciona un archivo.");
+            return;
+        }
+
+        // Validar tamaño (máximo 5 MB)
+        const maxSize = 5 * 1024 * 1024; // 5 MB en bytes
+        if (file.size > maxSize) {
+            alert("El archivo excede el tamaño máximo permitido de 5 MB.");
+            inputFile.value = ""; // Limpia el input
+            return;
+        }
+
+        // Crear el FormData
+        const formData = new FormData();
+        formData.append("id_doc_ori", id_doc_ori);
+        formData.append("file", file);
+        subirArchivo(formData);
+    }
+
+    async function subirArchivo(formData) {
+        try {
+            const response = await fetch("/api/postulacion/subir-archivo", {
+                method: "POST",
+                body: formData,
+                redirect: "follow",
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                Swal.fire({
+                    type: "error",
+                    title: "Error",
+                    text: data.message || "Error al registrar documento",
+                });
+                return; // Importante: salir de la función si hay error
+            }
+
+            Swal.fire({
+                type: "success",
+                title: "Programa creado",
+                text: data.message || "El documento se ha subido exitosamente.",
+            });
+
+            // Esperar unos segundos antes de recargar
+            setTimeout(() => {
+                window.location.reload();
+            }, 2000); // 5 segundos
+        } catch (error) {
+            console.error("Error al registrar documento", error);
+            Swal.fire({
+                type: "error",
+                title: "Error",
+                text: "Ocurrió un error al crear el documento. Por favor, intente nuevamente.",
+            });
+        }
+    }
+</script>
+{% endblock %}

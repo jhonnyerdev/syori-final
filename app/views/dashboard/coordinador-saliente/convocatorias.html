@@ -1,0 +1,489 @@
+{% extends '/dashboard/plantilla-comun.html'%} {% block content %}
+<script>
+  const programasMovilidadData = JSON.parse('{{ programas_movilidad_json | tojson }}');
+  function buscarProgramaMovilidad(id) {
+    const x = programasMovilidadData.find((r) => r.id === id);
+    return x ? x.nombre : "Movilidad no encontrado";
+  }
+</script>
+{% raw %}
+<div class="pcoded-content">
+  <!-- [ breadcrumb ] start -->
+  <div>
+    <div class="row align-items-center">
+      <div class="col-md-12">
+        <h5 class="m-b-10">Convocatorias</h5>
+      </div>
+    </div>
+  </div>
+  <!-- [ breadcrumb ] end -->
+  <!-- Barra de búsqueda, filtro y botón -->
+  <!--   <div class="row mb-4">
+     <div style=" margin-right: 12px;">
+      <div class="dropdown">
+        <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown"
+          aria-haspopup="true" aria-expanded="false" style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1)">
+          Filtrar por: <span id="filterText">Nombre</span>
+        </button>
+        <div class="dropdown-menu" id="filtro" aria-labelledby="dropdownMenuButton">
+          <a class="dropdown-item" href="#" data-value="nombre">Nombre</a>
+          <a class="dropdown-item" href="#" data-value="categoria">Categoría</a>
+        </div>
+      </div>
+    </div> 
+  </div> -->
+  <!-- [ Main Content ] start -->
+  <div class="row">
+    <!-- [ sample-page ] start -->
+    <div class="col-sm-12">
+      <!-- Tabla -->
+      <style>
+        .card {
+          transition: transform 0.2s;
+          margin-bottom: 20px;
+        }
+
+        .card:hover {
+          transform: translateY(-5px);
+          box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .badge-estado {
+          position: absolute;
+          top: 10px;
+          right: 10px;
+        }
+
+        .empty-state {
+          text-align: center;
+          padding: 40px;
+          color: #6c757d;
+        }
+
+        .btn-action {
+          margin-right: 5px;
+        }
+      </style>
+      <div class="container my-5">
+        <!-- Botón para agregar nueva convocatoria -->
+        <div class="d-flex justify-content-between mb-4">
+          <button class="btn btn-primary" onclick="mostrarModalIniciarModalidad()">
+            <i class="bi bi-plus-circle"></i> Nueva Convocatoria
+          </button>
+        </div>
+        <!-- Button trigger modal -->
+        <!-- Modal para crear/editar convocatoria -->
+        <div class="modal fade" id="modalConvocatoria" class="modal fade" tabindex="-1" role="dialog"
+          aria-labelledby="exampleModalCenterTitle" style="display: none;background-color: rgba(0, 0, 0, 0.56);"
+          aria-hidden="true">
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title" id="exampleModalCenterTitle">
+                  Crear Convocatoria
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
+              <div class="modal-body">
+                <form id="formCrearConvocatoria">
+                  <input type="hidden" id="convocatoria-id">
+                  <div class="mb-3">
+                    <label for="id_programa_movilidad" class="form-label">Programa Movilidad</label>
+                    <select id="c_selectPrograma" name="id_categoria" required>
+                    </select>
+                  </div>
+                  <div class="mb-3">
+                    <label for="nombre" class="form-label">Nombre</label>
+                    <input type="text" class="form-control" id="c_nombre" required>
+                  </div>
+                  <div class="mb-3">
+                    <label for="description" class="form-label">Descripción</label>
+                    <textarea class="form-control" id="c_descripcion" rows="3" required></textarea>
+                  </div>
+                  <div class="mb-3">
+                    <label for="cupos_disponibles" class="form-label">Cupos Disponibles</label>
+                    <input type="number" class="form-control" id="c_cupos_disponibles" min="0" required>
+                  </div>
+                  <div class="mb-3">
+                    <label for="requisitos_especificos" class="form-label">Requisitos Específicos</label>
+                    <textarea class="form-control" id="c_requisitos_especificos" rows="3"></textarea>
+                  </div>
+                  <div class="row">
+                    <div class="col-md-6 mb-3">
+                      <label for="fecha_extemporanea" class="form-label">Fecha Extemporánea</label>
+                      <input type="date" class="form-control" id="c_fecha_extemporanea" required>
+                    </div>
+                  </div>
+
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary" id="btnCrear">Guardar</button>
+              </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        <!-- Modal asignar estudiante -->
+        <div id="asignarEstudianteModal" class="modal fade" tabindex="-1" role="dialog"
+          aria-labelledby="exampleModalCenterTitle" style="display: none;background-color: rgba(0, 0, 0, 0.56);"
+          aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 50%;margin: auto;">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title" id="exampleModalCenterTitle">
+                  Asignación de Estudiante
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
+              <form id="agregarProgramaAcademico">
+                <div class="modal-body">
+                  <div class="card-body">
+                    <!-- Primera fila con 2 campos: Nombre del Empleado y Cedula -->
+                    <div>
+                      <!-- Campo Nombre del Empleado -->
+                      <div>
+                        <div class="form-group">
+                          <label for="nombreEmpleado">Número de Identificación</label>
+                          <input type="text" class="form-control" id="nombre" name="nombre" placeholder="" required
+                            style="box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1)" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary has-ripple" data-dismiss="modal">
+                    Cancelar<span class="ripple ripple-animate" style="
+                      height: 75.375px;
+                      width: 75.375px;
+                      animation-duration: 0.7s;
+                      animation-timing-function: linear;
+                      background: rgb(255, 255, 255);
+                      opacity: 0.4;
+                      top: -24.9375px;
+                      left: -17.9844px;
+                    "></span>
+                  </button>
+                  <button type="submit" class="btn btn-primary">Consultar</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        <!-- Contenedor de cards -->
+        <div id="convocatorias-container" class="row">
+          <!-- Las cards se generarán dinámicamente aquí -->
+        </div>
+
+
+      </div>
+
+
+      <script>
+        // Datos iniciales de ejemplo
+        let convocatorias = [];
+        async function getConvocatorias() {
+          try {
+            const response = await fetch("/api/convocatoria");
+            if (!response.ok)
+              throw new Error("Error al obtener los programas Academicos");
+            const data = await response.json();
+            convocatorias = data.convocatorias;
+            console.log(convocatorias);
+            generarCards();
+          } catch (error) {
+            Swal.fire({
+              type: "error",
+              type: "error",
+              title: "Error",
+              text: "Ocurrió un error al cargar programas de movilidad" + error,
+            });
+          }
+        }
+
+        // Función para generar las cards
+        function generarCards() {
+          const container = document.getElementById('convocatorias-container');
+          container.innerHTML = '';
+
+          if (convocatorias.length === 0) {
+            container.innerHTML = `
+                    <div class="col-12">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox display-1"></i>
+                            <h3>No hay convocatorias</h3>
+                            <p>Agrega una nueva convocatoria para comenzar</p>
+                        </div>
+                    </div>
+                `;
+            return;
+          }
+
+          convocatorias.forEach(convocatoria => {
+            const card = document.createElement('div');
+            card.className = 'col-md-6 col-lg-4';
+            card.style = "padding-bottom: 15px;";
+            // Determinar clase del badge según el estado
+            let badgeClass = 'bg-secondary';
+            if (convocatoria.estado === 'activa') badgeClass = 'bg-success';
+            else if (convocatoria.estado === 'finalizada') badgeClass = 'bg-danger';
+
+            card.innerHTML = `
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <span class="badge ${badgeClass} badge-estado">${convocatoria.estado.toUpperCase()}</span>
+                            <h5 class="card-title">${convocatoria.nombre}</h5>
+                            <h6 class="card-subtitle mb-2 text-muted">${buscarProgramaMovilidad(convocatoria.id_programa_movilidad)}</h6>
+                            <p class="card-text">${convocatoria.descripcion}</p>
+                            <p class="card-text"><strong>Cupos disponibles:</strong> ${convocatoria.cupos_disponibles}</p>
+                            <p class="card-text"><strong>Requisitos:</strong> ${convocatoria.requisitos_especificos}</p>
+                            <div class="row">
+                                <div class="col-6">
+                                    <small class="text-muted"><strong>Fecha registro:</strong> ${formatearFecha(convocatoria.fecha_registro)}</small>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted"><strong>Fecha extemporánea:</strong> ${formatearFecha(convocatoria.fecha_extemporanea)}</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button class="btn btn-warning btn-sm btn-action" onclick="editarConvocatoria(${convocatoria.id})">
+                                <i class="bi bi-pencil"></i> Editar
+                            </button>
+                            <button class="btn btn-danger btn-sm" onclick="eliminarConvocatoria(${convocatoria.id})">
+                                <i class="bi bi-trash"></i> Finalizar
+                            </button>
+                            <button class="btn btn-primary btn-sm btn-action" onclick="abrirPostulaciones(${convocatoria.id})">
+                                <i class="bi bi-pencil"></i> Postulaciones
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+            container.appendChild(card);
+          });
+        }
+
+
+        // Función para agregar una nueva categoría
+        document
+          .getElementById("formCrearConvocatoria")
+          .addEventListener("submit", async function (event) {
+            event.preventDefault(); // Evita el comportamiento predeterminado del formulario
+
+            
+            var programaType = document.getElementById('c_selectPrograma').value;
+
+            var programa = programasMovilidadData.find(ca => ca.id === parseInt(programaType, 10));
+            if (programa) {
+              console.log(programa);
+              try {
+                const formData = new FormData();
+                formData.append("nombre", document.getElementById("c_nombre").value);
+                formData.append("descripcion", document.getElementById("c_descripcion").value);
+                formData.append("requisitos_especificos", document.getElementById("c_requisitos_especificos").value);
+                formData.append("cupos_disponibles", document.getElementById("c_cupos_disponibles").value);
+                formData.append("fecha_extemporanea", document.getElementById("c_fecha_extemporanea").value);
+                formData.append("id_programa_movilidad", programa.id);
+                const response = await fetch("/api/convocatoria", {
+                  method: "POST",
+                  body: formData,
+                  redirect: "follow",
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                  Swal.fire({
+                    icon: "error",
+                    title: "Error",
+                    text: data.message || "Error al crear categoria",
+                  });
+                  return;
+                }
+
+
+                //movilidad.categorias.push(nuevaCategoria);
+                //renderDocumentStructure();
+                //document.getElementById('categoriaName').value = '';
+
+                Swal.fire({
+                  icon: "success",
+                  title: "Convocatoria creada",
+                  text: data.message,
+                });
+                const modal = new bootstrap.Modal(document.getElementById('modalConvocatoria'));
+                modal.hide();
+              } catch (error) {
+                console.error("Error al crear categoria:", error);
+                Swal.fire({
+                  icon: "error",
+                  title: "Error",
+                  text: "Ocurrió un error al crear el categoria. Por favor, intente nuevamente.",
+                });
+              }
+            }
+          });
+
+
+        // Función para formatear fechas
+        function formatearFecha(fechaString) {
+          if (!fechaString) return 'No especificada';
+          const fecha = new Date(fechaString);
+          return fecha.toLocaleDateString('es-ES');
+        }
+
+        // Función para crear una nueva convocatoria
+        function crearConvocatoria() {
+          const form = document.getElementById('formConvocatoria');
+
+          if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+          }
+          const nuevaConvocatoria = {
+            id: convocatorias.length > 0 ? Math.max(...convocatorias.map(c => c.id)) + 1 : 1,
+            id_programa_movilidad: document.getElementById('c_selectPrograma').value,
+            nombre: document.getElementById('nombre').value,
+            description: document.getElementById('description').value,
+            cupos_disponibles: parseInt(document.getElementById('cupos_disponibles').value),
+            requisitos_especificos: document.getElementById('requisitos_especificos').value,
+            fecha_extemporanea: document.getElementById('fecha_extemporanea').value,
+            fecha_registro: document.getElementById('fecha_registro').value,
+            estado: document.getElementById('estado').value
+          };
+
+          convocatorias.push(nuevaConvocatoria);
+          generarCards();
+
+          // Cerrar modal y resetear formulario
+          const modal = bootstrap.Modal.getInstance(document.getElementById('modalConvocatoria'));
+          modal.hide();
+          form.reset();
+        }
+
+        // Función para editar una convocatoria
+        function editarConvocatoria(id) {
+          const convocatoria = convocatorias.find(c => c.id === id);
+          if (!convocatoria) return;
+
+          // Llenar el formulario con los datos existentes
+          document.getElementById('convocatoria-id').value = convocatoria.id;
+          document.getElementById('selectPrograma').value = convocatoria.id_programa_movilidad;
+          document.getElementById('nombre').value = convocatoria.nombre;
+          document.getElementById('description').value = convocatoria.description;
+          document.getElementById('cupos_disponibles').value = convocatoria.cupos_disponibles;
+          document.getElementById('requisitos_especificos').value = convocatoria.requisitos_especificos;
+          document.getElementById('fecha_extemporanea').value = convocatoria.fecha_extemporanea;
+          document.getElementById('fecha_registro').value = convocatoria.fecha_registro;
+          document.getElementById('estado').value = convocatoria.estado;
+
+          // Cambiar título del modal
+          document.getElementById('modalConvocatoriaLabel').textContent = 'Editar Convocatoria';
+
+          // Mostrar modal
+          const modal = new bootstrap.Modal(document.getElementById('modalConvocatoria'));
+          modal.show();
+        }
+
+        // Función para eliminar una convocatoria
+        function eliminarConvocatoria(id) {
+          if (confirm('¿Estás seguro de que deseas eliminar esta convocatoria?')) {
+            convocatorias = convocatorias.filter(c => c.id !== id);
+            generarCards();
+          }
+        }
+
+        // Función para guardar cambios (crear o actualizar)
+        function guardarConvocatoria() {
+          const id = document.getElementById('convocatoria-id').value;
+
+          if (id) {
+            // Actualizar convocatoria existente
+            const index = convocatorias.findIndex(c => c.id === parseInt(id));
+            if (index !== -1) {
+              convocatorias[index] = {
+                id: parseInt(id),
+                id_programa_movilidad: document.getElementById('id_programa_movilidad').value,
+                nombre: document.getElementById('nombre').value,
+                description: document.getElementById('description').value,
+                cupos_disponibles: parseInt(document.getElementById('cupos_disponibles').value),
+                requisitos_especificos: document.getElementById('requisitos_especificos').value,
+                fecha_extemporanea: document.getElementById('fecha_extemporanea').value,
+                fecha_registro: document.getElementById('fecha_registro').value,
+                estado: document.getElementById('estado').value
+              };
+            }
+          } else {
+            // Crear nueva convocatoria
+            crearConvocatoria();
+            return;
+          }
+
+          generarCards();
+
+          // Cerrar modal y resetear formulario
+          const modal = bootstrap.Modal.getInstance(document.getElementById('modalConvocatoria'));
+          modal.hide();
+          document.getElementById('formConvocatoria').reset();
+          document.getElementById('modalConvocatoriaLabel').textContent = 'Nueva Convocatoria';
+          document.getElementById('convocatoria-id').value = '';
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function () {
+          getConvocatorias();
+
+
+          //document.getElementById('btnGuardar').addEventListener('click', guardarConvocatoria);
+
+          // Resetear modal cuando se cierre
+          document.getElementById('modalConvocatoria').addEventListener('hidden.bs.modal', function () {
+            document.getElementById('formConvocatoria').reset();
+            document.getElementById('modalConvocatoriaLabel').textContent = 'Nueva Convocatoria';
+            document.getElementById('convocatoria-id').value = '';
+          });
+        });
+
+
+        function asignarEstudiante() {
+          mostrarModalAsignar()
+        }
+
+        function mostrarModalAsignar() {
+          const modal = new bootstrap.Modal(document.getElementById('asignarEstudianteModal'));
+          modal.show();
+        }
+        function mostrarModalIniciarModalidad() {
+          const modal = new bootstrap.Modal(document.getElementById('modalConvocatoria'));
+          modal.show();
+
+        }
+
+
+        function updateProgramaSelect() {
+          var select = document.getElementById('c_selectPrograma');
+          select.innerHTML = '';
+
+          programasMovilidadData.forEach(movilidad => {
+            var option = document.createElement('option');
+            option.value = movilidad.id;
+            option.textContent = movilidad.nombre;
+            select.appendChild(option);
+          });
+        };
+        updateProgramaSelect();
+
+
+        //--------------------------------------------------------------------------//
+      function abrirPostulaciones(id){
+      window.location.href =`/postulaciones?c=${id}`;
+      };
+      </script>
+    </div>
+  </div>
+</div>
+{% endraw %} {% endblock %}

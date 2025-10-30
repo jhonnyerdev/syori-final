@@ -1,0 +1,560 @@
+{% extends '/dashboard/plantilla-comun.html'%} {% block content %}
+<script>
+    var convocatoriasData = JSON.parse('{{ convocatorias_json | tojson }}');
+    var docsOriData = JSON.parse('{{ docs_ori_json | tojson }}');
+    var categoriasData = JSON.parse('{{ categorias_json | tojson }}');
+
+
+    var movilidadesSalienteData = [{
+        id: 1231,
+        nombre_movilidad: "Intercambio alizan x mexico",
+        tipo_movilidad: "intercambio beca",
+        nombre_estudiante: "pepito perez caremonda",
+
+        fecha_registro: "2025-10-28",
+
+        estado: "realizando",
+        institucion_origen: "universidad nacional de mexico",
+        pais_origen: "méxico",
+        fecha_finalizacion: null,
+        docs_movilidad_json: [
+            {
+                nombre: "pasaporte",
+                file_name: "djskd.pdf",
+            },
+            {
+                nombre: "calificaciones",
+                file_name: "dfffd.pdf",
+            },
+        ],
+    },
+    {
+        id: 1231,
+        nombre_movilidad: "Intercambio alizan x mexico",
+        tipo_movilidad: "intercambio beca",
+        nombre_estudiante: "pepito perez caremonda",
+
+        fecha_registro: "2025-10-28",
+
+        estado: "realizando",
+        institucion_origen: "universidad nacional de mexico",
+        pais_origen: "méxico",
+        fecha_finalizacion: null,
+        docs_movilidad_json: [
+            {
+                nombre: "pasaporte",
+                file_name: "djskd.pdf",
+            },
+            {
+                nombre: "calificaciones",
+                file_name: "dfffd.pdf",
+            },
+        ],
+    }
+    ];
+</script>
+</script>
+
+{% raw %}
+<div class="pcoded-content">
+    <!-- [ breadcrumb ] start -->
+    <div>
+        <div class="row align-items-center">
+            <div class="col-md-12">
+                <h5 class="m-b-10">Movilidades Entrantes</h5>
+            </div>
+        </div>
+    </div>
+    <!-- [ breadcrumb ] end -->
+    <!-- Barra de búsqueda, filtro y botón -->
+    <div class="modal fade" id="modalConvocatoria" class="modal fade" tabindex="-1" role="dialog"
+        aria-labelledby="exampleModalCenterTitle" style="display: none;background-color: rgba(0, 0, 0, 0.56);"
+        aria-hidden="true">
+        <div class="modal-dialog modal-lg" style="display: grid;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="exampleModalCenterTitle">
+                        Documentación del Estudiante
+
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+
+                <div class="modal-body" id="contentModalDocumentacion">
+                    <table id="tablaModalDocumentos" class="table table-striped m-b-0">
+                        <thead>
+                            <tr>
+                                <th style="display: none"></th>
+                                <th>Estado</th>
+                                <th>Estudiante</th>
+                                <th>Pais</th>
+                                <th>Institución</th>
+                                <th>Documentación</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+                    <!-- <button type="button" class="btn btn-primary" id="btnCrear">Guardar</button> -->
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row mb-4">
+       
+        <div class="card-body">
+            <div id="exampleModalCenter" class="modal fade" tabindex="-1" role="dialog"
+                aria-labelledby="exampleModalCenterTitle" style="display: none;background-color: rgba(0, 0, 0, 0.56);"
+                aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="exampleModalCenterTitle">
+                                Iniciar Proceso Postulación
+                            </h5>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">×</span>
+                            </button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="formCrearMovilidad">
+                                <input type="hidden" id="convocatoria-id">
+                                <div class="mb-3">
+                                    <label for="id_programa_movilidad" class="form-label">Programa Movilidad</label>
+                                    <select id="c_selectPrograma" name="id_categoria" required="">
+                                        <option value="1">Intercambio Presencial</option>
+                                        <option value="2">Intercambio Beca parcial</option>
+                                        <option value="3">Practicas Internacionales</option>
+                                        <option value="4">Intercambio</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="nombre" class="form-label">Nombre Movilidad</label>
+                                    <input type="text" class="form-control" id="c_nombre" required="">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="cupos_disponibles" class="form-label">Institucion</label>
+                                    <input type="text" class="form-control" id="c_cupos_disponibles" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="inputState">País</label>
+                                    <select id="selectPaisAgregar" class="form-control" name="pais" required="">
+                                        <option value="">-</option>
+                                        <option value="argentina">argentina</option>
+                                        <option value="australia">australia</option>
+                                        <option value="bolivia">bolivia</option>
+                                        <option value="brasil">brasil</option>
+                                        <option value="canadá">canadá</option>
+                                        <option value="chile">chile</option>
+                                        <option value="china">china</option>
+                                        <option value="colombia">colombia</option>
+                                        <option value="costa rica">costa rica</option>
+                                        <option value="cuba">cuba</option>
+                                        <option value="ecuador">ecuador</option>
+                                        <option value="estados unidos">estados unidos</option>
+                                        <option value="españa">españa</option>
+                                        <option value="francia">francia</option>
+                                        <option value="méxico">méxico</option>
+                                        <option value="panamá">panamá</option>
+                                        <option value="perú">perú</option>
+                                        <option value="uruguay">uruguay</option>
+                                        <option value="venezuela">venezuela</option>
+                                        <option value="puerto rico">puerto rico</option>
+                                        <option value="república checa">república checa</option>
+                                        <option value="corea del sur">corea del sur</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="cupos_disponibles" class="form-label">Nombre Estudiante</label>
+                                    <input type="text" class="form-control" id="c_cupos_disponibles" required>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary has-ripple" data-dismiss="modal">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="btn btn-primary">Registrar</button>
+                        </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- [ Main Content ] start -->
+    <div class="row">
+        <!-- [ sample-page ] start -->
+        <div class="col-sm-12">
+            <div class="table-responsive" style="
+          opacity: 0;
+          box-shadow: 0px 8px 16px rgba(0, 0, 0, 0.2);
+          border-radius: 8px;
+        ">
+                <!-- Mensaje de carga -->
+
+                <div id="loaderSpinner" class="d-flex justify-content-center">
+                    <div class="spinner-border" role="status">
+                        <span class="sr-only">Loading...</span>
+                    </div>
+                </div>
+                <!-- Tabla -->
+                <table id="tablaProgramasAcademicos" class="table table-striped m-b-0">
+                    <thead>
+                        <tr>
+                            <th style="display: none"></th>
+                            <th>Estado</th>
+                            <th>Movilidad</th>
+                            <th>Estudiante</th>
+                            <th>Pais</th>
+                            <th>Institución</th>
+                            <th>Documentación</th>
+
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    const selectDocumento = document.getElementById("selectDocumentoAgregar");
+    var btnpostular = document.getElementById("btnpostular");
+</script>
+<script>
+    var paises_list = [
+        "argentina",
+        "australia",
+        "bolivia",
+        "brasil",
+        "canadá",
+        "chile",
+        "china",
+        "colombia",
+        "costa rica",
+        "cuba",
+        "ecuador",
+        "estados unidos",
+        "españa",
+        "francia",
+        "méxico",
+        "panamá",
+        "perú",
+        "uruguay",
+        "venezuela",
+        "puerto rico",
+        "república checa",
+        "corea del sur"
+    ];
+    var selectPaisAgregar = document.getElementById("selectPaisAgregar");
+    paises_list.forEach(element => {
+        var option1 = document.createElement('option');
+        option1.value = element;
+        option1.textContent = element;
+        selectPaisAgregar.appendChild(option1);
+    });
+
+
+    const p = new URLSearchParams(window.location.search).get("c");
+
+    function buscarNombreDocumento(id) {
+        const x = docsOriData.find((r) => r.id === id);
+        return x ? x.nombre : null;
+    }
+
+    let filaPostulacionSeleccionada = false;
+    var idPostulacionSeleccionado = false;
+    function seleccionarFilaPostulacion(fila) {
+        var cells = false;
+        if (filaPostulacionSeleccionada) {
+            filaPostulacionSeleccionada.classList.remove("selectedCell");
+            if (filaPostulacionSeleccionada === fila) {
+                filaPostulacionSeleccionada = false;
+                idPostulacionSeleccionado = false;
+                return;
+            }
+        }
+        filaPostulacionSeleccionada = fila;
+        cells = filaPostulacionSeleccionada.getElementsByTagName("td");
+        idPostulacionSeleccionado = cells[0].innerHTML;
+        console.log(idPostulacionSeleccionado);
+        filaPostulacionSeleccionada.classList.add("selectedCell");
+    }
+
+    let filaDocumentoSeleccionada = false;
+    var idDocumentoSeleccionado = false;
+    function seleccionarFilaDocumento(fila) {
+        var cells = false;
+        if (filaDocumentoSeleccionada) {
+            filaDocumentoSeleccionada.classList.remove("selectedCell");
+            if (filaDocumentoSeleccionada === fila) {
+                filaDocumentoSeleccionada = false;
+                idDocumentoSeleccionado = false;
+                return;
+            }
+        }
+        filaDocumentoSeleccionada = fila;
+        cells = filaDocumentoSeleccionada.getElementsByTagName("td");
+        idDocumentoSeleccionado = cells[0].innerHTML;
+        filaDocumentoSeleccionada.classList.add("selectedCell");
+    }
+    var postulacionesData;
+
+    async function cargarMovilidades() {
+        try {
+            // Oculta la tabla visualmente
+            const tablaBody = document.querySelector("#tablaProgramasAcademicos tbody");
+            tablaBody.innerHTML = "";
+            console.log(movilidadesSalienteData);
+            if (
+                movilidadesSalienteData &&
+                Array.isArray(movilidadesSalienteData) &&
+                movilidadesSalienteData.length > 0
+            ) {
+                movilidadesSalienteData.forEach((movilidad) => {
+                    const fila = document.createElement("tr");
+
+                    let part1 = `
+                            <td style="display:none;">${movilidad.id}</td>
+                            <td style="text-transform: capitalize;">${movilidad.estado}</td>
+                            <td style="text-transform: capitalize;">${movilidad.nombre_movilidad}</td>
+                            <td style="text-transform: capitalize;">${movilidad.nombre_estudiante}</td>
+                            <td style="text-transform: capitalize;">${movilidad.pais_origen}</td>
+                            <td style="text-transform: capitalize;">${movilidad.institucion_origen}</td>
+                            <td style="text-transform: capitalize;"><button type="button" onclick="iramovilidad(${movilidad.id})" class="btn btn-secondary btn-sm has-ripple">Ver Completo</button></td>`;
+                    fila.innerHTML = part1;
+                    //log(postulacion.docs_estudiante);
+
+                    fila.addEventListener("click", function () {
+                        seleccionarFilaPostulacion(fila);
+                    });
+
+                    tablaBody.appendChild(fila);
+                });
+
+            } else if (movilidadesSalienteData && movilidadesSalienteData.length === 0) {
+                const fila = document.createElement("tr");
+                fila.innerHTML = `<td colspan="4">No hay movilidades registradas</td>`;
+                tablaBody.appendChild(fila);
+            }
+            else {
+                alert("OCURRIO UN ERROR");
+            }
+            document.querySelector(".table-responsive").style.opacity = "1";
+            loaderSpinner.style.visibility = "hidden";
+        } catch (error) {
+            console.log(error);
+            Swal.fire({
+                type: "error",
+                type: "error",
+                title: "Error",
+                text: "Ocurrió un error al cargar programas academicos",
+            });
+            loaderSpinner.style.visibility = "hidden";
+        }
+    }
+    function mostrarModalDocs(id_postulacion) {
+        const postulacion = postulacionesData.find(p => p.id === id_postulacion);
+        if (!postulacion) {
+            return;
+        }
+        var content = `<div style="margin-left: 14px;margin-bottom: 20px;display: flex;">
+                            <button onclick="aceptarDocumento(${id_postulacion})" class="btn"
+                                style=" margin-right: 12px;background-color: #3a7167;color: #ffffff;">
+                               Aceptar
+                            </button>
+                            <button onclick="rechazarDocumento(${id_postulacion})" class="btn"
+                                style=" margin-right: 12px;background-color: #713a3a;color: #ffffff;">
+                                Rechazar
+                            </button>
+                            <input placeholder="motivo rechazo" id="motivo_rechazo" class="form-control">
+                        </div>`;
+        var ttable = document.createElement("table");
+        ttable.classList = ["table table-striped m-b-0"];
+        var thead = document.createElement("thead");
+        var th1 = document.createElement("th");
+        th1.style.display = "none";
+        var th2 = document.createElement("th");
+        th2.innerText = "Documento";
+        var th3 = document.createElement("th");
+        th3.innerText = "Estado";
+        var th4 = document.createElement("th");
+        th4.innerText = "Archivo"
+        var th5 = document.createElement("th");
+        th5.innerText = "Motivo Rechazo"
+        thead.appendChild(th1);
+        thead.appendChild(th2);
+        thead.appendChild(th3);
+        thead.appendChild(th4);
+        thead.appendChild(th5);
+
+        ttable.appendChild(thead);
+        var tbody = document.createElement("tbody");
+
+        postulacion.docs_estudiante.forEach(element => {
+            var fila = document.createElement("tr");
+            content2 = "";
+            content2 += `<td style="display:none">${element.id_doc_ori}</td>`;
+            content2 += `<td>${buscarNombreDocumento(element.id_doc_ori)}</td>`;
+            if (element.estado == "vacio") {
+                content2 += `<td><span class="badge badge-primary"  style="background-color:#8B8B8BFF;">${element.estado}</span></td>`;
+            }
+            if (element.estado == "subido") {
+                content2 += `<td><span class="badge badge-primary"  style="background-color:#FFAE00FF;">${element.estado}</span></td>`;
+            }
+            if (element.estado == "aceptado") {
+                content2 += `<td><span class="badge badge-primary" style="background-color:#00C03AFF;">${element.estado}</span></td>`;
+            }
+            if (element.estado == "rechazado") {
+                content2 += `<td><span class="badge badge-primary" style="background-color:#E90C0CFF;">${element.estado}</span></td>`;
+            }
+            content2 += `<td style="max-width: 300px;word-wrap: break-word;white-space: normal;">${element.file_name ? "<a style='color: #1b8bd1;' href='/api/postulacion/download/" + postulacion.id + "/" + element.id_doc_ori + "?t=" + Date.now() + "'> <!-- <i class='fas title='Vista Previa'>👁️‍🗨️</i>-->descargar<i class='fas fa-download' title='Descargar'>" : "vacio"}</td>
+                            <td style="max-width: 300px;word-wrap: break-word;white-space: normal;">${element.motivo_rechazo ? element.motivo_rechazo : "-"} </td>`;
+            fila.innerHTML = content2;
+            fila.addEventListener("click", function () {
+                seleccionarFilaDocumento(fila);
+            });
+            tbody.appendChild(fila);
+        });
+        ttable.appendChild(tbody);
+        document.getElementById("contentModalDocumentacion").innerHTML = content;
+        document.getElementById("contentModalDocumentacion").appendChild(ttable);
+        const modal = new bootstrap.Modal(document.getElementById('modalConvocatoria'));
+        modal.show();
+
+    }
+
+    document
+        .getElementById("formCrearMovilidad")
+        .addEventListener("submit", async function (event) {
+            event.preventDefault(); // Evita el comportamiento predeterminado del formulario
+
+            const formData = new FormData(event.target);
+            var stringDocumentos = "";
+            var listtemp = []
+            //formData.append("documentos")
+            formData.forEach((value, key) => {
+                if (key === "documentos[]") {
+                    listtemp.push(value);
+                }
+            });
+            stringDocumentos = listtemp.join(',');
+            if (!stringDocumentos) {
+                alert("no se han asignado documentos");
+                return;
+            }
+
+            formData.delete("documentos[]");
+            if (!selectedConvocatoria) {
+                alert("Convocatoria no seleccionada");
+            }
+            formData.append("id_convocatoria", selectedConvocatoria)
+            formData.append("documentos", stringDocumentos);
+            agregarPostulacion(formData);
+        });
+    async function agregarPostulacion(formData) {
+        try {
+            const response = await fetch("/api/postulacion", {
+                method: "POST",
+                body: formData,
+                redirect: "follow",
+            });
+
+            const data = await response.json();
+            console.log(data);
+            if (!response.ok) {
+                alert(data.message);
+                return; // Importante: salir de la función si hay error
+            }
+            alert(data.message || "El programa académico se ha creado exitosamente.")
+
+        } catch (error) {
+            console.error("Error al crear programa académico:", error);
+            alert("ha ocurrido un error en el servidor")
+        }
+    }
+
+
+
+
+    async function aceptarDocumento(id_postulacion) {
+        if (!idDocumentoSeleccionado) {
+            alert("Debe seleccionar un documento antes de continuar.");
+            return;
+        }
+
+        try {
+            // 👇 'FormData' va con F mayúscula y se usa 'append', no 'add'
+            const formData = new FormData();
+            formData.append("id_postulacion", id_postulacion);
+            formData.append("id_doc_ori", idDocumentoSeleccionado);
+
+            const response = await fetch("/api/postulacion/evaluar_doc", {
+                method: "POST",
+                body: formData,
+                redirect: "follow",
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert(data.message || "Error al procesar el documento.");
+                return; // 🔸 detener ejecución si hubo error
+            }
+
+            alert(data.message || "El documento se ha aceptado correctamente.");
+            location.reload();
+        } catch (error) {
+            console.error("Error al aceptar documento:", error);
+            alert("Ha ocurrido un error en el servidor.");
+        }
+    }
+    async function rechazarDocumento(id_postulacion) {
+        var motivo_rechazo = document.getElementById("motivo_rechazo").value;
+        if (!idDocumentoSeleccionado) {
+            alert("Debe seleccionar un documento antes de continuar.");
+            return;
+        }
+        if (!motivo_rechazo) {
+            alert("Debe ingresar el motivo rechazo.");
+            return;
+        }
+        try {
+            // 👇 'FormData' va con F mayúscula y se usa 'append', no 'add'
+            const formData = new FormData();
+            formData.append("id_postulacion", id_postulacion);
+            formData.append("id_doc_ori", idDocumentoSeleccionado);
+            formData.append("motivo_rechazo", motivo_rechazo);
+            const response = await fetch("/api/postulacion/evaluar_doc", {
+                method: "POST",
+                body: formData,
+                redirect: "follow",
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert(data.message || "Error al procesar el documento.");
+                return; // 🔸 detener ejecución si hubo error
+            }
+
+            alert(data.message || "El documento se ha aceptado correctamente.");
+            location.reload();
+        } catch (error) {
+            console.error("Error al aceptar documento:", error);
+            alert("Ha ocurrido un error en el servidor.");
+        }
+    }
+    cargarMovilidades();
+
+    function iramovilidad(id_movilidad) {
+        location.href = "/movilidades_inc_dir_view"
+    }
+</script>
+<!-- <script src="/src/js/pages/administrador/programas_academicos.js"></script> -->
+{% endraw %} {% endblock %}

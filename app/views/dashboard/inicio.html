@@ -1,0 +1,61 @@
+{% extends '/dashboard/plantilla-comun.html'%} {% block content %} {% raw %}
+<div class="pcoded-content">
+    <style>
+        .portada {
+            background-color: rgb(233 233 233);;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            max-width: 700px;
+        }
+
+        .portada img {
+            max-width: 150px;
+            border-radius: 50%;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .autores {
+            margin-top: 30px;
+            font-size: 1.1rem;
+        }
+    </style>
+<div style="      background: linear-gradient(123deg, #009dff, #1017f2);
+      color: rgb(0, 0, 0);
+      min-height: 80vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', sans-serif;">
+    <div class="portada mx-auto">
+        <!-- <img src="https://via.placeholder.com/150" alt="Logo del Proyecto"> -->
+        <h1 style=" color: #007bff;">Proyecto de Grado - SYS ORI</h1>
+        <p style="font-size: 18PX;">
+            Este proyecto tuvó como objetivo desarrollar un aplicativo web para apoyar la gestión operativa de las movilidades académicas en la
+                Oficina de Relaciones Internacionales e Interinstitucionales, mediante la centralización de la
+                información, la estructuración de los procesos y el uso de soluciones tecnológicas que fortalezcan su
+                manejo funcional y organizativo.
+        </p>
+        <hr class="my-4">
+        <div class="autores">
+            <p><strong>Autores:</strong></p>
+            <ul class="list-unstyled">
+                <li>Jhonnyer Mauricio Cepeda Bueno</li>
+                <li>Katheryn Stefany Guerrero Pérez</li>
+            </ul>
+        </div>
+        <p class="mt-4"><em>Universidad de Investigación y Desarrollo UDI — 2025</em></p>
+    </div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</div>
+{% endraw %} {% endblock %}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <title>SYS-ORI</title>
+    <!-- HTML5 Shim and Respond.js IE11 support of HTML5 elements and media queries -->
+    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+    <!--[if lt IE 11]>
+		<script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
+		<script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
+		<![endif]-->
+    <!-- Meta -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="description" content="" />
+    <meta name="keywords" content="">
+    <!-- Favicon icon -->
+    <link rel="icon" href="/src/img/favicon.ico" type="image/x-icon">
+    <!-- vendor css -->
+    <link rel="stylesheet" href="/src/assets/css/style.css">
+    <!-- sweetalert js -->
+    <script src="/src/libs/sweetalert2/dist/sweetalert2.all.min.js"></script>
+<!--     <script>
+            if(localStorage.getItem("rol")){
+            window.location.href = "/inicio";
+        }</script> -->
+    <style>
+        /* Contenedor que cubre toda la pantalla */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(100, 100, 100, 0.603);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1050;
+            /* Por encima de todo */
+        }
+    </style>
+</head>
+
+<!-- [ auth-signin ] start -->
+<div class="auth-wrapper">
+    <div id="loader">
+        <div class="spinner-border text-primary" role="status" style="width: 4rem; height: 4rem;background-color: #009dff !important;    color: #ffffff !important;">
+            <span class="visually-hidden"></span>
+        </div>
+    </div>
+    <div class="auth-content">
+        <div class="card">
+            <div class="row align-items-center text-center">
+                <div class="col-md-12">
+                    <div class="card-body">
+                        <form id="form-login">
+                            <img src="/src/img/logo-ori.jpg" alt="" class="img-fluid mb-4">
+                            <h4 class="mb-3 f-w-400">Iniciar Sesión</h4>
+                            <div class="form-group mb-3">
+                                <label class="floating-label" for="email">Correo Institucional</label>
+                                <input name="email" required type="email" class="form-control" placeholder="">
+                            </div>
+                            <div class="form-group mb-4">
+                                <label class="floating-label" for="password">Contraseña</label>
+                                <input name="password" required type="password" class="form-control" id="password"
+                                    placeholder="">
+                            </div>
+                            <!-- <div class="custom-control custom-checkbox text-left mb-4 mt-2">
+                                <input type="checkbox" class="custom-control-input" id="customCheck1">
+                                <label class="custom-control-label" for="customCheck1">Save credentials.</label>
+                            </div> -->
+                            <button class="btn btn-block btn-primary mb-4" type="submit">Ingresar</button>
+                            <!-- <p class="mb-2 text-muted">Forgot password? <a href="auth-reset-password.html"
+                                    class="f-w-400">Reset</a></p> -->
+                            <p class="mb-0 text-muted">Eres estudiante UDI - <a href="/registro"
+                                    class="f-w-400">Registrate</a></p>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- [ auth-signin ] end -->
+
+<!-- Required Js -->
+<script src="/src/assets/js/vendor-all.min.js"></script>
+<script src="/src/assets/js/plugins/bootstrap.min.js"></script>
+<script src="/src/assets/js/pcoded.min.js"></script>
+<script>
+    
+    document.addEventListener("DOMContentLoaded", () => {
+        const form = document.getElementById("form-login");
+
+        if (!form) {
+            console.error("Formulario de login no encontrado.");
+            return;
+        }
+
+        form.addEventListener("submit", async (e) => {
+            document.getElementById('loader').style.display = 'flex';
+            e.preventDefault();
+
+            const formData = new FormData(form);
+
+            const rawEmail = formData.get("email");
+            const rawPassword = formData.get("password");
+
+            const email = rawEmail?.toLowerCase().trim();
+            const password = rawPassword?.trim();
+
+            // Validaciones básicas
+            if (!email || !password) {
+                Swal.fire({
+                    title: "Faltan Campos",
+                    text: "",
+                    type: "question",
+                });
+                document.getElementById('loader').style.display = 'none';
+                return;
+            }
+
+            if (!email.endsWith("@udi.edu.co")) {
+                await Swal.fire({
+                    type: "error",
+                    title: "Email",
+                    text: "Debe ser institucional (@udi.edu.co).",
+                });
+                document.getElementById('loader').style.display = 'none';
+                return;
+            }
+
+            // Actualizar el FormData con los valores corregidos
+            formData.set("email", email);
+            formData.set("password", password);
+            try {
+                const response = await fetch("/api/auth/login", {
+                    method: "POST",
+                    body: formData,
+                    credentials: "include" // Necesario para que las cookies se guarden
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    
+                    // Redirige al dashboard
+                    await Swal.fire({
+                        type: "success",
+                        title: "Bienvenido",
+                        text: "",
+                        timer: 1000,
+                        showConfirmButton: false,
+                    });
+                    document.getElementById('loader').style.display = 'none';
+                    localStorage.setItem('rol', data.user.rol);
+                    window.location.href = "/inicio";
+                } else {
+                    // Si el servidor envía un mensaje de error
+                    await Swal.fire({
+                        type: "error",
+                        title: data.message,
+                        text: "",
+                    });
+                    document.getElementById('loader').style.display = 'none';
+                    
+                }
+                
+            } catch (error) {
+                console.error("Error en la petición de login:", error);
+                alert("Error al enviar los datos. Intenta más tarde.");
+                document.getElementById('loader').style.display = 'none';
+            }
+        });
+    });
+
+</script>
+</body>
+
+</html>

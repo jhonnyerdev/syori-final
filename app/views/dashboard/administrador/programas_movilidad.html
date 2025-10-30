@@ -1,0 +1,144 @@
+{% extends '/dashboard/plantilla-comun.html'%} {% block content %} 
+<script>
+    const movilidadesData = JSON.parse('{{ tipo_movilidad_json | tojson }}');
+    const modalidadesData = JSON.parse('{{ tipo_modalidad_json | tojson }}');
+</script>
+{% raw %}
+<div class="pcoded-content">
+  <!-- [ breadcrumb ] start -->
+  <div>
+    <div class="row align-items-center">
+      <div class="col-md-12">
+        <h5 class="m-b-10">Programas Academicos</h5>
+      </div>
+    </div>
+  </div>
+  <!-- [ breadcrumb ] end -->
+  <!-- Barra de búsqueda, filtro y botón -->
+  <div class="row mb-4">
+<!--     <div class="col-md-4">
+      <form id="searchForm">
+        <div class="input-group" style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1)">
+          <input type="text" class="form-control" id="searchInput" name="nombre" placeholder="Buscar por nombre" />
+          <div class="input-group-append">
+            <button class="btn btn-primary" type="button" id="searchButton"
+              style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1)">
+              <i class="fas fa-search"></i>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div> -->
+<!--     <div style=" margin-right: 12px;">
+      <div class="dropdown">
+        <button class="btn btn-secondary dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown"
+          aria-haspopup="true" aria-expanded="false" style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1)">
+          Filtrar por: <span id="filterText">Nombre</span>
+        </button>
+        <div class="dropdown-menu" id="filtro" aria-labelledby="dropdownMenuButton">
+          <a class="dropdown-item" href="#" data-value="nombre">Nombre</a>
+          <a class="dropdown-item" href="#" data-value="categoria">Categoría</a>
+        </div>
+      </div>
+    </div> -->
+    <div style="margin-left: 14px;">
+      <button  class="btn btn-primary" data-toggle="modal" data-target="#exampleModalCenter"
+        style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); margin-right: 12px;">
+        + Agregar Nuevo
+      </button>
+      <!-- <button onclick="editar()" class="btn btn-warning"
+        style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); margin-right: 12px;">
+        <i class="fas fa-edit"></i> Editar
+      </button> -->
+      <button onclick="eliminar()" class="btn btn-danger"
+        style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); margin-right: 12px;">
+        <i class="fas fa-trash-alt"></i> Eliminar
+      </button>
+    </div>
+    <div class="card-body">
+      <div id="exampleModalCenter" class="modal fade" tabindex="-1" role="dialog"
+        aria-labelledby="exampleModalCenterTitle" style="display: none;background-color: rgba(0, 0, 0, 0.56);" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document" style="max-width: 50%;margin: auto;">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h5 class="modal-title" id="exampleModalCenterTitle">
+                Formulario Registrar Programa
+              </h5>
+              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                <span aria-hidden="true">×</span>
+              </button>
+            </div>
+            <form id="agregarProgramaAcademico">
+              <div class="modal-body">
+                <div class="card-body">
+                  <!-- Primera fila con 2 campos: Nombre del Empleado y Cedula -->
+                  <div >
+                    <!-- Campo Nombre del Empleado -->
+                    <div>
+                      <div class="form-group">
+                        <label for="nombreEmpleado">Nombre del Programa Academico</label>
+                        <input type="text" class="form-control" id="nombre" name="nombre" placeholder="" required
+                          style="box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1)" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary has-ripple" data-dismiss="modal">
+                  Cancelar<span class="ripple ripple-animate" style="
+                      height: 75.375px;
+                      width: 75.375px;
+                      animation-duration: 0.7s;
+                      animation-timing-function: linear;
+                      background: rgb(255, 255, 255);
+                      opacity: 0.4;
+                      top: -24.9375px;
+                      left: -17.9844px;
+                    "></span>
+                </button>
+                <button type="submit" class="btn btn-primary">Registrar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- [ Main Content ] start -->
+  <div class="row">
+    <!-- [ sample-page ] start -->
+    <div class="col-sm-12">
+      <div class="table-responsive" style="
+          opacity: 0;
+          box-shadow: 0px 8px 16px rgba(0, 0, 0, 0.2);
+          border-radius: 8px;
+        ">
+        <!-- Mensaje de carga -->
+
+        <div id="loaderSpinner" class="d-flex justify-content-center">
+          <div class="spinner-border" role="status">
+            <span class="sr-only">Loading...</span>
+          </div>
+        </div>
+        <!-- Tabla -->
+        <table id="tablaProgramasAcademicos" class="table table-striped m-b-0">
+          <thead>
+            <tr>
+              <th style="display: none"></th>
+              <th>Nombre</th>
+              <th>Descripción</th>
+              <th>Requisitos Generales</th>
+              <th>Movilidad</th>
+              <th>Modalidad</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="/src/js/pages/administrador/programas_movilidad.js"></script>
+{% endraw %} {% endblock %}

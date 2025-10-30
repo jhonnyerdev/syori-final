@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <title>SYS-ORI</title>
+    <!-- HTML5 Shim and Respond.js IE11 support of HTML5 elements and media queries -->
+    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+    <!--[if lt IE 11]>
+    	<script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
+    	<script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
+    	<![endif]-->
+    <!-- Meta -->
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <!-- Favicon icon -->
+    <link rel="icon" href="/src/img/favicon.ico" type="image/x-icon">
+
+    <!-- vendor css -->
+    <link rel="stylesheet" href="/src/assets/css/style.css">
+    <!-- sweetalert js -->
+    <script src="/src/libs/sweetalert2/dist/sweetalert2.all.min.js"></script>
+
+</head>
+
+<body>
+    <!-- [ Pre-loader ] start -->
+    <div class="loader-bg">
+        <div class="loader-track">
+            <div class="loader-fill"></div>
+        </div>
+    </div>
+    <!-- [ Pre-loader ] End -->
+    <!-- [ navigation menu ] start -->
+    <nav class="pcoded-navbar menu-light " style="position: fixed;">
+        <div class="navbar-wrapper  ">
+            <div class="navbar-content scroll-div ">
+
+                <div class="">
+                    <div class="main-menu-header">
+                        <img class="img-radius" src="/src/img/userimg.png" alt="User-Profile-Image">
+                        <div class="user-details">
+                            <div id="more-details">
+                                <span id="roluser"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="collapse" id="nav-user-link">
+                        <ul class="list-unstyled">
+
+                        </ul>
+                    </div>
+                </div>
+
+                <ul class="nav pcoded-inner-navbar ">
+                    <li class="nav-item">
+                        <a onclick="logout()" class="nav-link" style="background: #ff5454;color: #ffffff;"><span
+                                class="pcoded-micon"><i class="feather icon-log-out"></i></span><span
+                                class="pcoded-mtext">Cerrar
+                                Sesión</span></a>
+                    </li>
+                    <li class="nav-item pcoded-menu-caption">
+                        <label>Común</label>
+                    </li>
+                    <li class="nav-item">
+                        <a href="/inicio"><span class="pcoded-micon"><i class="feather icon-home"></i></span><span
+                                class="pcoded-mtext">Inicio</span></a>
+                    </li>
+                    <li class="nav-item" style="display: none;" id="verperfil">
+                        <a href="/perfil" class="nav-link "><span class="pcoded-micon"><i
+                                    class="feather icon-user"></i></span><span class="pcoded-mtext">Mi Perfil</span></a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="/cambiar_password" class="nav-link "><span class="pcoded-micon"><i
+                                    class="feather icon-settings"></i></span><span class="pcoded-mtext">Cambiar
+                                Contraseña</span></a>
+                    </li>
+
+                    <div id="administradorContent" style="display: none;">
+                        <li class="nav-item pcoded-menu-caption">
+                            <label>Administrador</label>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/usuarios" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Usuarios</span></a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/programas_movilidad" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span class="pcoded-mtext">Programas
+                                    Movilidad</span></a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/programas_academicos" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span class="pcoded-mtext">Programas
+                                    Academicos</span></a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/documentacion_ori" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Documentación</span></a>
+                        </li>
+                    </div>
+                    <div id="cooroutContent" style="display: none;">
+                        <li class="nav-item pcoded-menu-caption">
+                            <label>Coordinador Saliente</label>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/estudiantes" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Estudiantes</span></a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/convocatorias" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Convocatorias</span></a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/postulaciones" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Postulaciones</span></a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/movilidades" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Movilidades</span></a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/calculadora" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Calculadora</span></a>
+                        </li>
+                    </div>
+                    <div id="coorincContent" style="display: none;">
+                        <li class="nav-item pcoded-menu-caption">
+
+                            <label>Coordinador Entrante</label>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/movilidades_inc" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Movilidades</span></a>
+                        </li>
+                    </div>
+                    <div id="estudianteContent" style="display: none;">
+                        <li class="nav-item pcoded-menu-caption">
+
+                            <label>Estudiante</label>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/movilidad_estudiante" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span class="pcoded-mtext">Mi
+                                    Movilidad</span></a>
+                        </li>
+                    </div>
+                    <div id="directorContent" style="display: none;">
+                        <!-- <li class="nav-item pcoded-menu-caption">
+
+                            <label>Director</label>
+                        </li> -->
+                        <li class="nav-item pcoded-menu-caption">
+
+                            <label>Saliente</label>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/convocatorias_out" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Convocatorias</span></a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/postulaciones_out" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Postulaciones</span></a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/movilidades_out" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Movilidades</span></a>
+                        </li>
+                        <li class="nav-item pcoded-menu-caption">
+
+                            <label>Entrante</label>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/movilidades_inc_dir" class="nav-link "><span class="pcoded-micon"><i
+                                        class="feather icon-file-text"></i></span><span
+                                    class="pcoded-mtext">Movilidades Entrante</span></a>
+                        </li>
+                    </div>
+
+
+
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <!-- [ navigation menu ] end -->
+    <!-- [ Header ] start -->
+    <header class="navbar pcoded-header navbar-expand-lg navbar-light header-blue" style="position: fixed;">
+
+
+        <div class="m-header">
+            <a class="mobile-menu" id="mobile-collapse" href="#!"><span></span></a>
+            <a href="#!" class="b-brand">
+                <!-- ========   change your logo hear   ============ -->
+                <img src="/src/img/logo.png" alt="" class="logo">
+                <img src="/src/img/logo-icon.png" alt="" class="logo-thumb">
+            </a>
+            <!-- a href="#!" class="mob-toggler">
+                <i class="feather icon-more-vertical"></i>
+            </a> -->
+        </div>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav mr-auto">
+                <!-- <li class="nav-item">
+                    <a href="#!" class="pop-search"><i class="feather icon-search"></i></a>
+                    <div class="search-bar">
+                        <input type="text" class="form-control border-0 shadow-none" placeholder="Search hear">
+                        <button type="button" class="close" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                </li> -->
+            </ul>
+        </div>
+    </header>
+    <!-- [ Header ] end -->
+    <!-- [ Main Content ] start -->
+    <div class="pcoded-main-container" style="margin-top: 50px;">
+        {% block content %}{% endblock %}
+    </div>
+    <!-- [ Main Content ] end -->
+
+    <!-- Warning Section start -->
+    <!-- Older IE warning message -->
+    <!--[if lt IE 11]>
+        <div class="ie-warning">
+            <h1>Warning!!</h1>
+            <p>You are using an outdated version of Internet Explorer, please upgrade
+               <br/>to any of the following web browsers to access this website.
+            </p>
+            <div class="iew-container">
+                <ul class="iew-download">
+                    <li>
+                        <a href="http://www.google.com/chrome/">
+                            <img src="/src/img/browser/chrome.png" alt="Chrome">
+                            <div>Chrome</div>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="https://www.mozilla.org/en-US/firefox/new/">
+                            <img src="/src/img/browser/firefox.png" alt="Firefox">
+                            <div>Firefox</div>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="http://www.opera.com">
+                            <img src="/src/img/browser/opera.png" alt="Opera">
+                            <div>Opera</div>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="https://www.apple.com/safari/">
+                            <img src="/src/img/browser/safari.png" alt="Safari">
+                            <div>Safari</div>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="http://windows.microsoft.com/en-us/internet-explorer/download-ie">
+                            <img src="/src/img/browser/ie.png" alt="">
+                            <div>IE (11 & above)</div>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            <p>Sorry for the inconvenience!</p>
+        </div>
+    <![endif]-->
+    <!-- Warning Section Ends -->
+
+    <!-- Required Js -->
+    <script src="/src/assets/js/vendor-all.min.js"></script>
+    <script src="/src/assets/js/plugins/bootstrap.min.js"></script>
+    <script src="/src/assets/js/ripple.js"></script>
+    <script src="/src/assets/js/pcoded.min.js"></script>
+
+    <!-- Apex Chart -->
+    <script src="/src/assets/js/plugins/apexcharts.min.js"></script>
+
+
+    <!-- custom-chart js -->
+    <!--  <script src="/src/assets/js/pages/dashboard-main.js"></script> -->
+    <script>
+
+
+        var rol = localStorage.rol;
+        switch (rol) {
+            case "Administrador":
+                document.getElementById("administradorContent").style.display = "block";
+                break;
+            case "Estudiante":
+                document.getElementById("verperfil").style.display = "block";
+                document.getElementById("estudianteContent").style.display = "block";
+                break;
+            case "Coor_outgoing":
+                document.getElementById("cooroutContent").style.display = "block";
+                break;
+            case "Coor_incoming":
+                document.getElementById("coorincContent").style.display = "block";
+                break;
+            case "Director":
+                document.getElementById("directorContent").style.display = "block";
+                break;
+            default:
+                break;
+        }
+        document.getElementById("roluser").innerText = rol;
+        async function logout() {
+            try {
+                const response = await fetch("/api/auth/logout", {
+                    method: "POST",
+                    credentials: "include" // Asegura que se envíen las cookies (incluye HttpOnly)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Limpiar cualquier dato del almacenamiento local
+                    localStorage.removeItem('rol'); // o localStorage.clear() si quieres borrar todo
+                    // Redirigir al inicio o login
+                    window.location.href = "/";
+                } else {
+                    alert(data.message || "Error al cerrar sesión");
+                }
+            } catch (error) {
+                console.error("Error al cerrar sesión:", error);
+                alert("Ocurrió un error al cerrar sesión.");
+            }
+        }
+    </script>
+</body>
+
+</html>

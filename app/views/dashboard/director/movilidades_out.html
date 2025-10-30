@@ -1,0 +1,651 @@
+{% extends '/dashboard/plantilla-comun.html'%} {% block content %}
+<script>
+    var convocatoriasData = JSON.parse('{{ convocatorias_json | tojson }}');
+    var docsOriData = JSON.parse('{{ docs_ori_json | tojson }}');
+    var categoriasData = JSON.parse('{{ categorias_json | tojson }}');
+
+    var postulacionesData = [
+        {
+            "id": 5,
+            "estado": "documentar",
+            "nombres": "katheryn stefany",
+            "apellidos": "guerrero pérez",
+            "pais_destino": "méxico",
+            "institucion_destino": "Universidad de queretaro",
+            "docs_estudiante": [
+                {
+                    "estado": "vacio",
+                    "file_name": "",
+                    "id_doc_ori": 3,
+                    "motivo_rechazo": ""
+                }
+            ]
+        }
+    ]
+</script>
+
+{% raw %}
+<div class="pcoded-content">
+    <!-- [ breadcrumb ] start -->
+    <div>
+        <div class="row align-items-center">
+            <div class="col-md-12">
+                <h5 class="m-b-10">Postulaciones</h5>
+            </div>
+        </div>
+    </div>
+    <!-- [ breadcrumb ] end -->
+    <!-- Barra de búsqueda, filtro y botón -->
+    <div class="modal fade" id="modalConvocatoria" class="modal fade" tabindex="-1" role="dialog"
+        aria-labelledby="exampleModalCenterTitle" style="display: none;background-color: rgba(0, 0, 0, 0.56);"
+        aria-hidden="true">
+        <div class="modal-dialog modal-lg" style="display: grid;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="exampleModalCenterTitle">
+                        Documentación del Estudiante
+
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">×</span>
+                    </button>
+                </div>
+
+                <div class="modal-body" id="contentModalDocumentacion">
+                    <table id="tablaModalDocumentos" class="table table-striped m-b-0">
+                        <thead>
+                            <tr>
+                                <th style="display: none"></th>
+                                <th>Estado</th>
+                                <th>Estudiante</th>
+                                <th>Pais</th>
+                                <th>Institución</th>
+                                <th>Documentación</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+             
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+                    <!-- <button type="button" class="btn btn-primary" id="btnCrear">Guardar</button> -->
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <form id="searchConvocatorias">
+
+                <select id="selectSearchConvocatorias" class="mb-3 form-control">
+                    <option value="">Selecciona Convocatoria</option>
+                </select>
+            </form>
+        </div>
+        
+        <div class="card-body">
+            <div id="exampleModalCenter" class="modal fade" tabindex="-1" role="dialog"
+                aria-labelledby="exampleModalCenterTitle" style="display: none;background-color: rgba(0, 0, 0, 0.56);"
+                aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="exampleModalCenterTitle">
+                                Iniciar Proceso Postulación
+                            </h5>
+                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">×</span>
+                            </button>
+                        </div>
+                        <form id="agregarPostularEstudiante">
+                            <div class="modal-body">
+                                <div class="card-body">
+                                    <div>
+
+                                        <center>
+                                            <h5>Asignación a Estudiante</h5>
+                                        </center>
+                                        <div>
+                                            <div class="form-group">
+                                                <label for="identificacion">Identificación Estudiante</label>
+                                                <input type="number" class="form-control" name="identificacion"
+                                                    required />
+                                            </div>
+                                        </div>
+                                        <br>
+                                        <center>
+                                            <h5>Información del Destino</h5>
+                                        </center>
+
+                                        <div class="form-row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="institucion">Institución</label>
+                                                <input type="text" class="form-control" name="institucion"
+                                                    style="text-transform:capitalize" />
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="inputState">País</label>
+                                                <select id="selectPaisAgregar" class="form-control" name="pais"
+                                                    required>
+                                                    <option value="">-</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <br>
+                                        <center>
+                                            <h5>Solicitar Documentos</h5>
+                                        </center>
+                                        <div class="form-row">
+                                            <div class="col-md-8 mb-3">
+                                                <label for="selectDocumentoAgregar">Documento</label>
+                                                <select id="selectDocumentoAgregar" class="form-control">
+                                                    <option value="">-</option>
+                                                </select>
+                                            </div>
+
+                                            <!-- Botón para agregar documentos -->
+                                            <div class="col-md-4 mb-3"
+                                                style="display: flex;align-items: flex-end;justify-content: flex-end;">
+                                                <button type="button" class="btn btn-success" id="btnAsignarDocumento">
+                                                    agregar
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <!-- Lista donde se mostrarán los documentos agregados -->
+                                        <ul id="listaDocumentos" class="list-group mb-3"></ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary has-ripple" data-dismiss="modal">
+                                    Cancelar
+                                </button>
+                                <button type="submit" class="btn btn-primary">Registrar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- [ Main Content ] start -->
+    <div class="row">
+        <!-- [ sample-page ] start -->
+        <div class="col-sm-12">
+            <div class="table-responsive" style="
+          opacity: 0;
+          box-shadow: 0px 8px 16px rgba(0, 0, 0, 0.2);
+          border-radius: 8px;
+        ">
+                <!-- Mensaje de carga -->
+
+                <div id="loaderSpinner" class="d-flex justify-content-center">
+                    <div class="spinner-border" role="status">
+                        <span class="sr-only">Loading...</span>
+                    </div>
+                </div>
+                <!-- Tabla -->
+                <table id="tablaProgramasAcademicos" class="table table-striped m-b-0">
+                    <thead>
+                        <tr>
+                            <th style="display: none"></th>
+                            <th>Estado</th>
+                            <th>Estudiante</th>
+                            <th>Pais</th>
+                            <th>Institución</th>
+                            <th>Documentación</th>
+
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    const selectDocumento = document.getElementById("selectDocumentoAgregar");
+    const listaDocumentos = document.getElementById("listaDocumentos");
+    const btnAsignar = document.getElementById("btnAsignarDocumento");
+    var btnpostular = document.getElementById("btnpostular");
+
+    btnAsignar.addEventListener("click", () => {
+        const valor = selectDocumento.value;
+        const texto = selectDocumento.options[selectDocumento.selectedIndex].text;
+
+        if (!valor) {
+            alert("Seleccione un documento antes de asignar.");
+            return;
+        }
+
+        // Evitar duplicados
+        if ([...listaDocumentos.children].some(li => li.dataset.valor === valor)) {
+            alert("Este documento ya fue asignado.");
+            return;
+        }
+
+        // Crear elemento de lista
+        const li = document.createElement("li");
+        li.className =
+            "list-group-item d-flex justify-content-between align-items-center";
+        li.dataset.valor = valor;
+        li.innerHTML = `
+      ${texto}
+      <button type="button" class="btn btn-danger btn-sm btnEliminar">Eliminar</button>
+      <input type="hidden" name="documentos[]" value="${valor}">
+    `;
+
+        listaDocumentos.appendChild(li);
+    });
+
+    // Delegación de eventos para eliminar documentos
+    listaDocumentos.addEventListener("click", (e) => {
+        if (e.target.classList.contains("btnEliminar")) {
+            e.target.closest("li").remove();
+        }
+    });
+</script>
+<script>
+    var paises_list = [
+        "argentina",
+        "australia",
+        "bolivia",
+        "brasil",
+        "canadá",
+        "chile",
+        "china",
+        "colombia",
+        "costa rica",
+        "cuba",
+        "ecuador",
+        "estados unidos",
+        "españa",
+        "francia",
+        "méxico",
+        "panamá",
+        "perú",
+        "uruguay",
+        "venezuela",
+        "puerto rico",
+        "república checa",
+        "corea del sur"
+    ];
+    var selectPaisAgregar = document.getElementById("selectPaisAgregar");
+    paises_list.forEach(element => {
+        var option1 = document.createElement('option');
+        option1.value = element;
+        option1.textContent = element;
+        selectPaisAgregar.appendChild(option1);
+    });
+
+    var selectDocumentoAgregar = document.getElementById('selectDocumentoAgregar');
+    //select.innerHTML = '';
+    categoriasData.forEach(categoria => {
+        var optGroup = document.createElement('optgroup');
+        optGroup.label = categoria.nombre;
+
+        docsOriData.forEach(doc => {
+            var option = document.createElement('option');
+            if (categoria.id === doc.id_categoria) {
+                option.value = doc.id;
+                option.textContent = doc.nombre;
+                optGroup.appendChild(option);
+            }
+
+        });
+
+        selectDocumentoAgregar.appendChild(optGroup);
+    });
+
+
+    var select1 = document.getElementById("selectSearchConvocatorias");
+    convocatoriasData.forEach(convocatoria => {
+        var option = document.createElement('option');
+        option.value = convocatoria.id;
+        option.textContent = convocatoria.nombre;
+        select1.appendChild(option);
+    });
+    const p = new URLSearchParams(window.location.search).get("c");
+    var selectedConvocatoria;
+    if (p) {
+        selectedConvocatoria = p;
+        select1.value = p;
+        getPostulaciones(p);
+    }
+
+    select1.addEventListener("change", function () {
+        var selectedValue = select1.value;
+        if (selectedValue != "") {
+            selectedConvocatoria = selectedValue;
+            getPostulaciones(selectedConvocatoria);
+        }
+        else {
+            selectedConvocatoria = null;
+        }
+
+    });
+
+    function buscarNombreDocumento(id) {
+        const x = docsOriData.find((r) => r.id === id);
+        return x ? x.nombre : null;
+    }
+
+    let filaPostulacionSeleccionada = false;
+    var idPostulacionSeleccionado = false;
+    function seleccionarFilaPostulacion(fila) {
+        var cells = false;
+        if (filaPostulacionSeleccionada) {
+            filaPostulacionSeleccionada.classList.remove("selectedCell");
+            if (filaPostulacionSeleccionada === fila) {
+                filaPostulacionSeleccionada = false;
+                idPostulacionSeleccionado = false;
+                return;
+            }
+        }
+        filaPostulacionSeleccionada = fila;
+        cells = filaPostulacionSeleccionada.getElementsByTagName("td");
+        idPostulacionSeleccionado = cells[0].innerHTML;
+        console.log(idPostulacionSeleccionado);
+        filaPostulacionSeleccionada.classList.add("selectedCell");
+    }
+
+    let filaDocumentoSeleccionada = false;
+    var idDocumentoSeleccionado = false;
+    function seleccionarFilaDocumento(fila) {
+        var cells = false;
+        if (filaDocumentoSeleccionada) {
+            filaDocumentoSeleccionada.classList.remove("selectedCell");
+            if (filaDocumentoSeleccionada === fila) {
+                filaDocumentoSeleccionada = false;
+                idDocumentoSeleccionado = false;
+                return;
+            }
+        }
+        filaDocumentoSeleccionada = fila;
+        cells = filaDocumentoSeleccionada.getElementsByTagName("td");
+        idDocumentoSeleccionado = cells[0].innerHTML;
+        filaDocumentoSeleccionada.classList.add("selectedCell");
+    }
+
+
+    async function getPostulaciones(id) {
+        try {
+            const response = await fetch(`/api/postulacion?id_convocatoria=${id}`);
+            if (!response.ok)
+                throw new Error("Error al obtener los programas Academicos");
+            const data = await response.json();
+            // Oculta la tabla visualmente
+            const tablaBody = document.querySelector("#tablaProgramasAcademicos tbody");
+
+            tablaBody.innerHTML = "";
+            if (
+                data.postulaciones &&
+                Array.isArray(data.postulaciones) &&
+                data.postulaciones.length > 0
+            ) {
+                //postulacionesData = data.postulaciones;
+                postulacionesData.forEach((postulacion) => {
+                    const fila = document.createElement("tr");
+
+                    let part1 = `
+                            <td style="display:none;">${postulacion.id}</td>
+                            <td style="text-transform: capitalize;">${postulacion.estado}</td>
+                            <td style="text-transform: capitalize;">${postulacion.nombres} ${postulacion.apellidos}</td>
+                            <td style="text-transform: capitalize;">${postulacion.pais_destino}</td>
+                            <td style="text-transform: capitalize;">${postulacion.institucion_destino}</td>
+                            <td style="text-transform: capitalize;"><button type="button" onclick="mostrarModalDocs(${postulacion.id})" class="btn btn-secondary btn-sm has-ripple">Ver Completo</button>`;
+
+                    postulacion.docs_estudiante.forEach(element => {
+                        // Definir color según estado
+                        let color = "";
+                        switch (element.estado.toLowerCase()) {
+                            case "vacio":
+                                color = "gray";
+                                break;
+                            case "subido":
+                                color = "orange";
+                                break;
+                            case "aceptado":
+                                color = "green";
+                                break;
+                            case "rechazado":
+                                color = "red";
+                                break;
+                            default:
+                                color = "lightgray"; // por si hay un estado desconocido
+                        }
+
+                        // Agregar la bolita
+                        part1 += `
+                        <span title="${element.estado}" 
+                              style="
+                                display:inline-block;
+                                width:20px;
+                                height:20px;
+                                border-radius:25%;
+                                background-color:${color};
+                                margin: 0 3px;
+                                vertical-align:middle;
+                              ">
+                        </span>`;
+                    });
+
+                    part1 += `</td>`;
+
+                    fila.innerHTML = part1;
+                    //log(postulacion.docs_estudiante);
+
+                    fila.addEventListener("click", function () {
+                        seleccionarFilaPostulacion(fila);
+                    });
+
+                    tablaBody.appendChild(fila);
+                });
+
+            } else if (data.postulaciones && data.postulaciones.length === 0) {
+                const fila = document.createElement("tr");
+                fila.innerHTML = `<td colspan="4">No hay postulaciones registradas</td>`;
+                tablaBody.appendChild(fila);
+            }
+            else {
+            }
+            document.querySelector(".table-responsive").style.opacity = "1";
+            loaderSpinner.style.visibility = "hidden";
+        } catch (error) {
+            console.log(error);
+            Swal.fire({
+                type: "error",
+                type: "error",
+                title: "Error",
+                text: "Ocurrió un error al cargar programas academicos",
+            });
+            loaderSpinner.style.visibility = "hidden";
+        }
+    }
+    function mostrarModalDocs(id_postulacion) {
+        const postulacion = postulacionesData.find(p => p.id === id_postulacion);
+        if (!postulacion) {
+            return;
+        }
+        var content = ``;
+        var ttable = document.createElement("table");
+        ttable.classList = ["table table-striped m-b-0"];
+        var thead = document.createElement("thead");
+        var th1 = document.createElement("th");
+        th1.style.display = "none";
+        var th2 = document.createElement("th");
+        th2.innerText = "Documento";
+        var th3 = document.createElement("th");
+        th3.innerText = "Estado";
+        var th4 = document.createElement("th");
+        th4.innerText = "Archivo"
+        var th5 = document.createElement("th");
+        th5.innerText = "Motivo Rechazo"
+        thead.appendChild(th1);
+        thead.appendChild(th2);
+        thead.appendChild(th3);
+        thead.appendChild(th4);
+        thead.appendChild(th5);
+
+        ttable.appendChild(thead);
+        var tbody = document.createElement("tbody");
+
+        postulacion.docs_estudiante.forEach(element => {
+            var fila = document.createElement("tr");
+            content2 = "";
+            content2 += `<td style="display:none">${element.id_doc_ori}</td>`;
+            content2 += `<td>${buscarNombreDocumento(element.id_doc_ori)}</td>`;
+            if (element.estado == "vacio") {
+                content2 += `<td><span class="badge badge-primary"  style="background-color:#8B8B8BFF;">${element.estado}</span></td>`;
+            }
+            if (element.estado == "subido") {
+                content2 += `<td><span class="badge badge-primary"  style="background-color:#FFAE00FF;">${element.estado}</span></td>`;
+            }
+            if (element.estado == "aceptado") {
+                content2 += `<td><span class="badge badge-primary" style="background-color:#00C03AFF;">${element.estado}</span></td>`;
+            }
+            if (element.estado == "rechazado") {
+                content2 += `<td><span class="badge badge-primary" style="background-color:#E90C0CFF;">${element.estado}</span></td>`;
+            }
+            content2 += `<td style="max-width: 300px;word-wrap: break-word;white-space: normal;">${element.file_name ? "<a style='color: #1b8bd1;' href='/api/postulacion/download/" + postulacion.id + "/" + element.id_doc_ori + "?t=" + Date.now() + "'> <!-- <i class='fas title='Vista Previa'>👁️‍🗨️</i>-->descargar<i class='fas fa-download' title='Descargar'>" : "vacio"}</td>
+                            <td style="max-width: 300px;word-wrap: break-word;white-space: normal;">${element.motivo_rechazo ? element.motivo_rechazo : "-"} </td>`;
+            fila.innerHTML = content2;
+            fila.addEventListener("click", function () {
+                seleccionarFilaDocumento(fila);
+            });
+            tbody.appendChild(fila);
+        });
+        ttable.appendChild(tbody);
+        document.getElementById("contentModalDocumentacion").innerHTML = content;
+        document.getElementById("contentModalDocumentacion").appendChild(ttable);
+        const modal = new bootstrap.Modal(document.getElementById('modalConvocatoria'));
+        modal.show();
+
+    }
+
+    document
+        .getElementById("agregarPostularEstudiante")
+        .addEventListener("submit", async function (event) {
+            event.preventDefault(); // Evita el comportamiento predeterminado del formulario
+
+            const formData = new FormData(event.target);
+            var stringDocumentos = "";
+            var listtemp = []
+            //formData.append("documentos")
+            formData.forEach((value, key) => {
+                if (key === "documentos[]") {
+                    listtemp.push(value);
+                }
+            });
+            stringDocumentos = listtemp.join(',');
+            if (!stringDocumentos) {
+                alert("no se han asignado documentos");
+                return;
+            }
+
+            formData.delete("documentos[]");
+            if (!selectedConvocatoria) {
+                alert("Convocatoria no seleccionada");
+            }
+            formData.append("id_convocatoria", selectedConvocatoria)
+            formData.append("documentos", stringDocumentos);
+            agregarPostulacion(formData);
+        });
+    async function agregarPostulacion(formData) {
+        try {
+            const response = await fetch("/api/postulacion", {
+                method: "POST",
+                body: formData,
+                redirect: "follow",
+            });
+
+            const data = await response.json();
+            console.log(data);
+            if (!response.ok) {
+                alert(data.message);
+                return; // Importante: salir de la función si hay error
+            }
+            alert(data.message || "El programa académico se ha creado exitosamente.")
+
+        } catch (error) {
+            console.error("Error al crear programa académico:", error);
+            alert("ha ocurrido un error en el servidor")
+        }
+    }
+
+
+
+
+    async function aceptarDocumento(id_postulacion) {
+        if (!idDocumentoSeleccionado) {
+            alert("Debe seleccionar un documento antes de continuar.");
+            return;
+        }
+
+        try {
+            // 👇 'FormData' va con F mayúscula y se usa 'append', no 'add'
+            const formData = new FormData();
+            formData.append("id_postulacion", id_postulacion);
+            formData.append("id_doc_ori", idDocumentoSeleccionado);
+
+            const response = await fetch("/api/postulacion/evaluar_doc", {
+                method: "POST",
+                body: formData,
+                redirect: "follow",
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert(data.message || "Error al procesar el documento.");
+                return; // 🔸 detener ejecución si hubo error
+            }
+
+            alert(data.message || "El documento se ha aceptado correctamente.");
+            location.reload();
+        } catch (error) {
+            console.error("Error al aceptar documento:", error);
+            alert("Ha ocurrido un error en el servidor.");
+        }
+    }
+    async function rechazarDocumento(id_postulacion) {
+        var motivo_rechazo = document.getElementById("motivo_rechazo").value;
+        if (!idDocumentoSeleccionado) {
+            alert("Debe seleccionar un documento antes de continuar.");
+            return;
+        }
+        if (!motivo_rechazo) {
+            alert("Debe ingresar el motivo rechazo.");
+            return;
+        }
+        try {
+            // 👇 'FormData' va con F mayúscula y se usa 'append', no 'add'
+            const formData = new FormData();
+            formData.append("id_postulacion", id_postulacion);
+            formData.append("id_doc_ori", idDocumentoSeleccionado);
+            formData.append("motivo_rechazo", motivo_rechazo);
+            const response = await fetch("/api/postulacion/evaluar_doc", {
+                method: "POST",
+                body: formData,
+                redirect: "follow",
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert(data.message || "Error al procesar el documento.");
+                return; // 🔸 detener ejecución si hubo error
+            }
+
+            alert(data.message || "El documento se ha aceptado correctamente.");
+            location.reload();
+        } catch (error) {
+            console.error("Error al aceptar documento:", error);
+            alert("Ha ocurrido un error en el servidor.");
+        }
+    }
+</script>
+<!-- <script src="/src/js/pages/administrador/programas_academicos.js"></script> -->
+{% endraw %} {% endblock %}
