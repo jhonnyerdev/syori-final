@@ -30,8 +30,8 @@ class ProgramaMovilidad(BaseModel):
                                          nombre=row["nombre"],
                                          descripcion=row["descripcion"],
                                          requisitos_generales=row["requisitos_generales"],
-                                         tipo_movilidad=EMovilidad(row["id"]),
-                                         tipo_modalidad=EModalidad(row["id"]))
+                                         tipo_movilidad=EMovilidad(row["id_tipo_movilidad"]),
+                                         tipo_modalidad=EModalidad(row["id_tipo_movilidad"]))
             return None
         except Exception as e:
             raise Exception(f"Error al obtener programa academico: {str(e)}")
@@ -40,14 +40,15 @@ class ProgramaMovilidad(BaseModel):
                 PostgresqlConexion.Postgresql.close(conn)
 
     @staticmethod
-    def obtener_todos() -> List[dict]:
+    def obtener_todos(tipo_movilidad = None) -> List[dict]:
         conn = None
         try:
             conn = PostgresqlConexion.Postgresql.open()
             cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-            cursor.execute(
-                "SELECT * FROM programa_movilidad;"
-            )
+            query = "SELECT * FROM programa_movilidad"
+            if tipo_movilidad:
+                query+=f" where id_tipo_movilidad = {tipo_movilidad}"
+            cursor.execute(query)
             programas_movilidad = cursor.fetchall()
             return programas_movilidad
         except Exception as e:
@@ -57,7 +58,7 @@ class ProgramaMovilidad(BaseModel):
                 PostgresqlConexion.Postgresql.close(conn)
 
     @staticmethod
-    def create(ProgramaMovilidad: "ProgramaMovilidad") -> List[Union[bool, str]]:
+    def create(programaMovilidad: "ProgramaMovilidad") -> "ProgramaMovilidad":
         conn = None
         try:
             # Validar con Pydantic
@@ -65,19 +66,19 @@ class ProgramaMovilidad(BaseModel):
             cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
             # Verificar si el usuario ya existe
-            cursor.execute("SELECT id,nombre FROM programa_academico where nombre = %s", (ProgramaMovilidad.nombre))
+            cursor.execute("SELECT nombre FROM programa_academico where nombre = %s", (programaMovilidad.nombre,))
 
             if cursor.fetchone():
-                return [False, "Programa Academico ya existe"]
-    
+                raise ValueError("Programa de Movilidad ya existe")
             # Insertar en la base de datos
-            cursor.execute("INSERT INTO programa_academico (nombre) VALUES (%s)", (ProgramaMovilidad.nombre))
+            cursor.execute("""INSERT INTO programa_movilidad (nombre,descripcion,requisitos_generales,id_tipo_movilidad,id_tipo_modalidad)
+                            VALUES (%s,%s,%s,%s,%s) RETURNING id""",
+                (programaMovilidad.nombre,programaMovilidad.descripcion,programaMovilidad.requisitos_generales,programaMovilidad.tipo_movilidad.value,programaMovilidad.tipo_modalidad.value))
+            programaMovilidad.id = cursor.fetchone()["id"]
             conn.commit()
-            return [True, ""]
+            return programaMovilidad
         except Exception as e:
-            raise Exception(f"Error al obtener usuarios: {str(e)}")
-            print("Error al crear el programa academico:", e)
-            return [False, str(e)]
+            raise Exception(f"Error al crear programa: {str(e)}")
         finally:
             if conn:
                 PostgresqlConexion.Postgresql.close(conn)
@@ -103,8 +104,8 @@ class ProgramaMovilidad(BaseModel):
             "nombre": self.nombre,
             "descripcion":self.descripcion,
             "requisitos_generales": self.requisitos_generales,
-            "tipo_movilidad": self.tipo_movilidad.value,
-            "tipo_modalidad": self.tipo_modalidad.value
+            "id_tipo_movilidad": self.tipo_movilidad.value,
+            "id_tipo_modalidad": self.tipo_modalidad.value
         }
 
     @classmethod

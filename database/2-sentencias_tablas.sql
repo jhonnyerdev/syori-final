@@ -98,8 +98,8 @@ CREATE TABLE Convocatoria(
 
 CREATE TABLE Postulacion(
     id SERIAL PRIMARY KEY,
-    pais_destino VARCHAR(30) NOT NULL,
-    institucion_destino VARCHAR(50) NOT NULL,
+    pais_destino VARCHAR(50) NOT NULL,
+    institucion_destino VARCHAR(100) NOT NULL,
     estado VARCHAR(11) NOT NULL,
     fecha_registro DATE NOT NULL,
     path_documentos VARCHAR(60) NOT NULL UNIQUE,

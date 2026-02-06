@@ -82,19 +82,19 @@ class Convocatoria(BaseModel):
             if cursor.fetchone():
                 raise ValueError("La convocatoria ya existe.")
     
-            # Insertar en la base de datos
+            # CORREGIDO: Agregar el 8vo %s para requisitos_especificos
             cursor.execute("""
-                INSERT INTO convocatoria (nombre, descripcion, cupos_disponibles, fecha_extemporanea, fecha_registro, estado, id_programa_movilidad)
-                VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id
-            """, (convocatoria.nombre, convocatoria.descripcion, convocatoria.cupos_disponibles, convocatoria.fecha_extemporanea, convocatoria.fecha_registro, convocatoria.estado.value, convocatoria.programa_movilidad.id))
-
+                INSERT INTO convocatoria (nombre, descripcion, cupos_disponibles, fecha_extemporanea, fecha_registro, estado, id_programa_movilidad, requisitos_especificos)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id
+            """, (convocatoria.nombre, convocatoria.descripcion, convocatoria.cupos_disponibles, convocatoria.fecha_extemporanea, convocatoria.fecha_registro, convocatoria.estado.value, convocatoria.programa_movilidad.id, convocatoria.requisitos_especificos))
+    
             id_creado = cursor.fetchone()["id"]
             conn.commit()
-
+    
             # Actualizar el id de la convocatoria creada
             convocatoria.id = id_creado
             return convocatoria
-
+    
         except ValueError as ve:
             # Excepciones de negocio
             raise ve
@@ -117,7 +117,23 @@ class Convocatoria(BaseModel):
             cursor.execute("SELECT id FROM postulacion WHERE identificacion_estudiante = %s AND id_convocatoria = %s", (postulacion.estudiante.identificacion,self.id))
             if cursor.fetchone():
                 raise ValueError("El estudiante ya fue postulado")
-            
+            cursor.execute("SELECT id FROM postulacion WHERE identificacion_estudiante = %s AND estado IN ('documentar', 'postulado')", (postulacion.estudiante.identificacion,))
+            if cursor.fetchone():
+                raise ValueError("El estudiante ya esta en un proceso de postulación activo")
+
+            cursor.execute("""SELECT 	po.estado "estado postulacion",
+		                                mo.estado "estado movilidad"
+                                FROM 
+                                	postulacion po,
+                                	movilidad mo 
+
+                                WHERE 
+                                	po.identificacion_estudiante = %s
+                                	AND po.id = mo.id_postulacion
+                                	AND mo.estado IN ('documentar', 'enviado', 'realizacion');""", (postulacion.estudiante.identificacion,))
+            if cursor.fetchone():
+                raise ValueError("El estudiante esta participando en una movilidad")
+                    
             docsjson = []
             for i in postulacion.docs_estudiante:
                 docsjson.append(i.to_dict())
@@ -158,7 +174,7 @@ class Convocatoria(BaseModel):
         except Exception as e:
             if conn:
                 conn.rollback()
-            raise Exception(f"Error al crear convocatoria: {str(e)}")
+            raise Exception(f"Error al iniciar postulacion: {str(e)}")
         finally:
             if conn:
                 PostgresqlConexion.Postgresql.close(conn)
@@ -175,6 +191,43 @@ class Convocatoria(BaseModel):
         except Exception as e:
             print(f"Error al eliminar convocatoria: {str(e)}")
             return False
+        finally:
+            if conn:
+                PostgresqlConexion.Postgresql.close(conn)
+
+
+    def finalizar(self) -> bool:
+        """
+        Cambia el estado de la convocatoria a FINALIZADO si tiene postulaciones,
+        o a CANCELADO si no tiene ninguna.
+        """
+        conn = None
+        try:
+            conn = PostgresqlConexion.Postgresql.open()
+            cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+            # Obtener cantidad de postulaciones asociadas a la convocatoria
+            cursor.execute("SELECT COUNT(*) FROM postulacion WHERE id_convocatoria = %s;", (self.id,))
+            total_postulaciones = cursor.fetchone()["count"]
+
+            # Determinar nuevo estado
+            if total_postulaciones == 0:
+                nuevo_estado = EEstadoConvocatoria.Cancelada
+            else:
+                nuevo_estado = EEstadoConvocatoria.Finalizada
+
+            # Actualizar estado en la base de datos
+            cursor.execute("UPDATE convocatoria SET estado = %s WHERE id = %s;", (nuevo_estado.value, self.id))
+            conn.commit()
+            # Actualizar en memoria
+            self.estado = nuevo_estado
+            return True
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            raise Exception(f"Error al finalizar movilidad: {str(e)}")
+
         finally:
             if conn:
                 PostgresqlConexion.Postgresql.close(conn)

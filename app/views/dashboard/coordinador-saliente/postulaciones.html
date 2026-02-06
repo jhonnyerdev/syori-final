@@ -1,6 +1,6 @@
 {% extends '/dashboard/plantilla-comun.html'%} {% block content %}
 <script>
-    var convocatoriasData = JSON.parse('{{ convocatorias_json | tojson }}');
+    var convocatoriasData = {{ convocatorias_json | tojson | safe }};
     var docsOriData = JSON.parse('{{ docs_ori_json | tojson }}');
     var categoriasData = JSON.parse('{{ categorias_json | tojson }}');
 </script>
@@ -69,23 +69,28 @@
                 style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); margin-right: 12px;">
                 + Iniciar Proceso Postulación
             </button>
-            <button onclick="editar()" class="btn btn-success"
-                style="margin-right: 12px;background: #060027;border-color: #ffffff;">
-                Postular
+            <button onclick="actualizarEstado(1)" class="btn btn-success"
+                style="margin-right: 5px;margin-left: 5px;background: #1e5504;border-color: #ffffff;">
+                1 - Postular
             </button>
-            <button onclick="editar()" class="btn btn-success"
-                style="margin-right: 12px;background: #1e5504;border-color: #ffffff;">
-                Aprobar
+            <label style="font-size: 20px;">➜</label>
+
+            <button onclick="actualizarEstado(2)" class="btn btn-success"
+                style="margin-right: 5px;margin-left: 5px;background: #1e5504;border-color: #ffffff;">
+                2 - Aceptar
             </button>
-            <button onclick="editar()" class="btn btn-success"
-                style="margin-right: 12px;background: #490000;border-color: #ffffff;">
-                Rechazar
+            <label style="font-size: 20px;">X</label>
+            <button onclick="actualizarEstado(3)" class="btn btn-success"
+                style="margin-right: 5px;margin-left: 5px;background: #1e5504;border-color: #ffffff;">
+                2 - Rechazar
             </button>
-            <button onclick="eliminar()" class="btn btn-danger"
-                style="margin-right: 12px;background: #1e5504;border-color: #ffffff;">
-                Finalizar
+
+            <button onclick="actualizarEstado(4)" class="btn btn-danger"
+                style="margin-right: 5px;margin-left: 5px;background: #490000;border-color: #ffffff;">
+                🚨Cancelar
             </button>
-           <!--  <button onclick="editar()" class="btn btn-warning"
+
+            <!--  <button onclick="editar()" class="btn btn-warning"
                 style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); margin-right: 12px;">
                 <i class="fas fa-edit"></i> Editar
             </button> -->
@@ -357,7 +362,7 @@
         filaPostulacionSeleccionada = fila;
         cells = filaPostulacionSeleccionada.getElementsByTagName("td");
         idPostulacionSeleccionado = cells[0].innerHTML;
-        console.log(idPostulacionSeleccionado);
+        //console.log(idPostulacionSeleccionado);
         filaPostulacionSeleccionada.classList.add("selectedCell");
     }
 
@@ -587,7 +592,14 @@
                 alert(data.message);
                 return; // Importante: salir de la función si hay error
             }
-            alert(data.message || "El programa académico se ha creado exitosamente.")
+            Swal.fire({
+                type: "success",
+                title: "Se postulo con exito",
+                text: data.message,
+            });
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
 
         } catch (error) {
             console.error("Error al crear programa académico:", error);
@@ -630,6 +642,7 @@
             alert("Ha ocurrido un error en el servidor.");
         }
     }
+
     async function rechazarDocumento(id_postulacion) {
         var motivo_rechazo = document.getElementById("motivo_rechazo").value;
         if (!idDocumentoSeleccionado) {
@@ -666,6 +679,62 @@
             alert("Ha ocurrido un error en el servidor.");
         }
     }
+    async function actualizarEstado(accion) {
+        if (!idPostulacionSeleccionado) {
+            alert("Postulación no seleccionada");
+            return;
+        }
+        const result = await Swal.fire({
+            title: "¿Estás seguro?",
+            text: "",
+            type: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Sí, confirmar cambio",
+        });
+        if (!result.value) {
+            return;
+        }
+        const formData = new FormData();
+        formData.append("id_postulacion", idPostulacionSeleccionado);
+        formData.append("accion", accion);
+
+        try {
+            const response = await fetch("/api/postulacion/estado/", {
+                method: "POST",
+                redirect: "follow",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                Swal.fire({
+                    type: "error",
+                    text: data.message,
+                });
+                return;
+            }
+
+            Swal.fire({
+                type: "success",
+                title: "Estado Modificado",
+                text: data.message,
+            });
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+
+        } catch (error) {
+            console.error("Error al cambiar estado:", error);
+            Swal.fire({
+                type: "error",
+                title: "Error",
+                text: "Ocurrió un error al cambiar estado: " + error.message,
+            });
+        }
+    }
+
 </script>
-<!-- <script src="/src/js/pages/administrador/programas_academicos.js"></script> -->
 {% endraw %} {% endblock %}

@@ -16,7 +16,7 @@
     <!-- [ breadcrumb ] end -->
     <!-- Barra de búsqueda, filtro y botón -->
     <div class="row mb-4">
-<!--         <div class="col-md-4">
+        <!--         <div class="col-md-4">
             <form id="searchForm">
                 <div class="input-group" style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1)">
                     <input type="text" class="form-control" id="searchInput" name="nombre"
@@ -47,7 +47,7 @@
                 style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); margin-right: 12px;">
                 + Agregar Nuevo
             </button>
-            <button onclick="editar()" class="btn btn-warning"
+            <button onclick="cambiarEstado()" class="btn btn-warning"
                 style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); margin-right: 12px;">
                 <i class="fas fa-edit"></i> Habilitar/Inhabilitar
             </button>
@@ -70,7 +70,7 @@
                                 <span aria-hidden="true">×</span>
                             </button>
                         </div>
-                        <form id="agregarProgramaAcademico">
+                        <form id="agregarUsuario">
                             <div class="modal-body">
                                 <div class="card-body">
                                     <!-- Primera fila con 2 campos: Nombre del Empleado y Cedula -->
@@ -78,27 +78,29 @@
                                         <!-- Campo Nombre del Empleado -->
                                         <div>
                                             <div class="form-group">
-                                                <label for="nombreEmpleado">Email</label>
-                                                <input type="text" class="form-control" id="email" name="email"
+                                                <label for="email">Email</label>
+                                                <input type="email" class="form-control" id="email" name="email"
                                                     placeholder="" required
                                                     style="box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1)" />
                                             </div>
+                                            <div class="form-group">
+                                                <label for="rol">Rol</label>
+                                                <select required class="form-control form-control-sm" name="rol">
+                                                    <option value="" selected>-</option>
+                                                    <option value="3">Coordinador Saliente</option>
+                                                    <option value="4">Coordinador Entrante</option>
+                                                    <option value="5">Director</option>
+                                                    <option value="1">Administrador</option>
+                                                </select>
+                                            </div>
+                                            <span>la contraseña se genera aleatoreamente y se envia al email</span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary has-ripple" data-dismiss="modal">
-                                    Cancelar<span class="ripple ripple-animate" style="
-                      height: 75.375px;
-                      width: 75.375px;
-                      animation-duration: 0.7s;
-                      animation-timing-function: linear;
-                      background: rgb(255, 255, 255);
-                      opacity: 0.4;
-                      top: -24.9375px;
-                      left: -17.9844px;
-                    "></span>
+                                    Cancelar
                                 </button>
                                 <button type="submit" class="btn btn-primary">Registrar</button>
                             </div>
@@ -144,7 +146,7 @@
                             <option value="25">25</option>
                             <option value="50">50</option>
                             <option value="100">100</option>
-                        </select></label>&nbsp; total registros:  <label id="nRegistrados">0</label> 
+                        </select></label>&nbsp; total registros: <label id="nRegistrados">0</label>
                 </div>
                 <div class="dataTables_paginate paging_simple_numbers" id="menuPaginacion">
                 </div>
@@ -153,5 +155,104 @@
     </div>
 </div>
 <script src="/src/js/pages/administrador/usuarios.js"></script>
+<script>
+
+    document.getElementById("agregarUsuario").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        try {
+            const formData = new FormData(event.target);
+            const response = await fetch("/api/usuario", {
+                method: "POST",
+                body: formData,
+                redirect: "follow",
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                Swal.fire({
+                    icon: "error",
+                    title: "Error",
+                    text: data.message || "Error al registrar usuario",
+                });
+                return;
+            }
+
+
+            //movilidad.categorias.push(nuevaCategoria);
+            //renderDocumentStructure();
+            //document.getElementById('categoriaName').value = '';
+            $('#exampleModalCenter').modal('hide');
+            Swal.fire({
+                type: "success",
+                title: "Usuario Registrado",
+                text: data.message,
+            });
+
+        } catch (error) {
+            $('#exampleModalCenter').modal('hide');
+            
+            console.error("Error al crear categoria:", error);
+            Swal.fire({
+                type: "error",
+                title: "Error",
+                text: "Ocurrió un error al crear el categoria. Por favor, intente nuevamente.",
+            });
+        }
+    });
+    async function cambiarEstado() {
+        if (!idSeleccionado) {
+            alert("Usuario no seleccionada");
+            return;
+        }
+        const result = await Swal.fire({
+            title: "¿Estás seguro?",
+            text: "",
+            type: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Sí, confirmar cambio",
+        });
+        if (!result.value) {
+            return;
+        }
+        const formData = new FormData();
+        formData.append("id_usuario", idSeleccionado);
+
+        try {
+            const response = await fetch("/api/usuario/cambiarEstado", {
+                method: "POST",
+                redirect: "follow",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                Swal.fire({
+                    type: "error",
+                    text: data.message,
+                });
+                return;
+            }
+
+            Swal.fire({
+                type: "success",
+                title: "Estado Modificado",
+                text: data.message,
+            });
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+
+        } catch (error) {
+            console.error("Error al cambiar estado:", error);
+            Swal.fire({
+                type: "error",
+                title: "Error",
+                text: "Ocurrió un error al cambiar estado: " + error.message,
+            });
+        }
+    }
+</script>
 {% endraw %}
 {% endblock %}

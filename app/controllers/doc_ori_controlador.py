@@ -1,10 +1,12 @@
 # documentacion_ori_api_routes.py
+import json
 import re
 import bcrypt
 from fastapi import APIRouter, Cookie, Depends, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from app.models import Categoria_doc
 from app.models.Enumerations import EMovilidad, ERol
+from app.models.MovilidadModel import Movilidad
 from app.models.PostulacionModel import Postulacion
 from app.models.UsuarioModel import Usuario
 from app.models.ProgramaMovilidadModel import ProgramaMovilidad
@@ -96,6 +98,43 @@ async def descargar_archivo(id: int,access_token: str = Cookie(None)):
             if not postulacion:
                 return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
             for doc in postulacion["docs_estudiante"]:
+                if (doc["id_doc_ori"] == id):
+                    encontrado = True
+                    break
+            if not encontrado:
+                return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
+        documento = Doc_ori.obtener_por_id(id)
+        if documento:
+            if documento.file_name:
+
+                subRuta =  f"documentos-ori/{documento.categoria.tipo_movilidad.name}/{documento.categoria.nombre_path}"
+                return get_file(subRuta,documento.file_name,formatear_nombre_archivo(documento.nombre), download=True)
+            return JSONResponse(status_code=404, content={"message":"Este documento no es descargable no tiene plantilla"})
+        else:
+            return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
+    except Exception as e:
+        print(e)
+        return JSONResponse(status_code=500, content={'message': str(e)})
+
+@router.get("/doc_ori/movilidad-download/{id}")
+async def descargar_archivo(id: int,access_token: str = Cookie(None)):
+    sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Estudiante,ERol.Coor_outgoing,ERol.Director])
+    if not sesion[0]:  return JSONResponse(status_code=401, content={"message": sesion[1]})
+    try:
+        if ERol(sesion[1].get("rol")) == ERol.Estudiante:
+            encontrado = False
+            postulacion = Postulacion.obtener_por_identificacion_usuario(sesion[1].get("id"))
+            if not postulacion:
+                return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
+            
+            movilidad =  Movilidad.obtener_por_postulacion(id_postulacion=postulacion["id_postulacion"])
+            if not movilidad:
+                return JSONResponse(status_code=409,content={"message": "No hay movilidad"})
+            s_json = (
+            movilidad.c.replace("'", '"').replace("None", "null"))
+            docs = json.loads(s_json)    
+    
+            for doc in docs:
                 if (doc["id_doc_ori"] == id):
                     encontrado = True
                     break

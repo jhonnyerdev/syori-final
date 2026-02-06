@@ -13,8 +13,8 @@ class TokenManager:
         ahora = datetime.now()
         expiracion = ahora + timedelta(days=7)
         payload = {
-            'id': id,  
-            'rol': rol.value,                # 'sub' se refiere al sujeto del token (el usuario)       
+            'id': id,   #id usuario
+            'rol': rol.value,                # rol del usuario
             'iat': int(ahora.timestamp()),                   # Fecha de emisión
             'exp': int(expiracion.timestamp())               # Fecha de expiración
         }

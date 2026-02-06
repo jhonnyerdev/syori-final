@@ -17,3 +17,14 @@ class Doc_estudiante(BaseModel):
             "estado":self.estado.value,
             "motivo_rechazo": self.motivo_rechazo
             }
+    
+
+class Doc_estudiante_incoming(BaseModel):
+    nombre: str
+    file_name: str
+
+    def to_dict(self):
+        return {
+            "nombre": self.nombre,
+            "file_name": self.file_name
+            }

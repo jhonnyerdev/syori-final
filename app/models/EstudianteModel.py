@@ -225,6 +225,67 @@ class Estudiante(Usuario):
             if conn:
                 PostgresqlConexion.Postgresql.close(conn)
 
+    @staticmethod
+    def actualizar(estudiante: "Estudiante") -> bool:
+        conn = None
+        try:
+            conn = PostgresqlConexion.Postgresql.open()
+            with conn:
+                with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cursor:
+                    # Verificar si el estudiante existe
+                    cursor.execute(
+                        """SELECT id_usuario FROM estudiante WHERE identificacion = %s""",
+                        (estudiante.identificacion,)
+                    )
+                    result = cursor.fetchone()
+                    if not result:
+                        raise ValueError("El estudiante con esta identificación no existe")
+
+                    id_usuario = result["id_usuario"]
+
+                    # Obtener IDs para sede y programa académico (manejar valores None)
+                    id_sede = estudiante.sede.value if estudiante.sede else None
+                    id_programa = estudiante.programa_academico.id if estudiante.programa_academico else None
+
+                    # 1. Actualizar la tabla usuario
+                    cursor.execute(
+                        """UPDATE usuario 
+                           SET email = %s, password = %s, estado = %s, id_rol = %s
+                           WHERE id = %s""",
+                        (estudiante.email, 
+                         estudiante.password,  # Ya debería estar encriptada si viene del objeto
+                         estudiante.estado.value, 
+                         estudiante.rol.value,
+                         id_usuario)
+                    )
+
+                    # 2. Actualizar la tabla estudiante
+                    cursor.execute(
+                        """UPDATE estudiante 
+                           SET nombres = %s, apellidos = %s, direccion = %s, 
+                               celular = %s, celular_emergencia = %s, id_sede = %s, 
+                               id_programa_academico = %s
+                           WHERE identificacion = %s""",
+                        (estudiante.nombres,
+                         estudiante.apellidos,
+                         estudiante.direccion,
+                         estudiante.celular,
+                         estudiante.celular_emergencia,
+                         id_sede,
+                         id_programa,
+                         estudiante.identificacion)
+                    )
+
+                    return True
+
+        except ValueError as ve:
+            raise ve
+        except Exception as e:
+            raise Exception(f"Error al actualizar el estudiante: {str(e)}")
+        finally:
+            if conn:
+                PostgresqlConexion.Postgresql.close(conn)
+
 
     def to_dict_estudiante(self):
         

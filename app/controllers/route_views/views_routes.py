@@ -1,8 +1,11 @@
+import json
 from fastapi import Cookie, HTTPException, Request,APIRouter
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.models import DocOriModel, ProgramaAcademicoModel
+from app.models.MovilidadEntranteModel import MovilidadEntrante
+from app.models.MovilidadModel import Movilidad
 from app.models.ProgramaAcademicoModel import ProgramaAcademico
 from app.models.Categoria_doc import *
 from app.models.ConvocatoriaModel import Convocatoria
@@ -77,7 +80,7 @@ async def programas_academicos(request: Request,access_token: str = Cookie(None)
     return templates.TemplateResponse("dashboard/administrador/programas_academicos.html", context)
 
 @router.get("/programas_movilidad", response_class=HTMLResponse)
-async def programas_academicos(request: Request,access_token: str = Cookie(None)):
+async def programas_movilidad(request: Request,access_token: str = Cookie(None)):
     context = {
         "request": request,
         "tipo_movilidad_json": EMovilidad.list(),
@@ -88,7 +91,7 @@ async def programas_academicos(request: Request,access_token: str = Cookie(None)
     return templates.TemplateResponse("dashboard/administrador/programas_movilidad.html", context)
 
 @router.get("/documentacion_ori", response_class=HTMLResponse)
-async def programas_academicos(request: Request,access_token: str = Cookie(None)):
+async def documentacion_ori(request: Request,access_token: str = Cookie(None)):
     context = {
         "request": request,
         "movilidades_json": EMovilidad.list(),
@@ -135,6 +138,7 @@ async def postulaciones(request: Request,access_token: str = Cookie(None)):
     if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", context)
     return templates.TemplateResponse("dashboard/coordinador-saliente/postulaciones.html", context)
 
+
 @router.get("/movilidades", response_class=HTMLResponse)
 async def movilidades(request: Request,access_token: str = Cookie(None)):
     context = {
@@ -146,6 +150,26 @@ async def movilidades(request: Request,access_token: str = Cookie(None)):
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Coor_outgoing])
     if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", context)
     return templates.TemplateResponse("dashboard/coordinador-saliente/movilidades.html", context)
+
+@router.get("/movilidad_view/{id}", response_class=HTMLResponse)
+async def movilidades_out(request: Request,
+                          id: int,
+                          access_token: str = Cookie(None)):
+    sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Coor_outgoing])
+    if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", {"request": request})
+    movilidad = Movilidad.obtener_por_id(id)
+    if movilidad:
+        postulacion =  Postulacion.obtener_por_id(movilidad.id_postulacion)
+        print(postulacion)
+        context = {
+            "request": request,
+            "postulacion_json":json.dumps(dict(postulacion), default=str),
+            "docs_ori_json":json.dumps(Doc_ori.obtener_select(EMovilidad.Outgoing), default=str),
+            "movilidad_entrante_json":movilidad.to_dict(),
+            "categorias_json": Categoria_doc.obtener_todos(EMovilidad.Outgoing)
+        }
+        return templates.TemplateResponse("dashboard/coordinador-saliente/movilidad.html", context)
+    return RedirectResponse(url="/movilidades", status_code=303)
 
 @router.get("/calculadora", response_class=HTMLResponse)
 async def calculadora(request: Request,access_token: str = Cookie(None)):
@@ -178,10 +202,19 @@ async def movilidad_estudiante(request: Request,access_token: str = Cookie(None)
 async def movilidad_estudiante(request: Request,access_token: str = Cookie(None)):
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Estudiante])
     if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", context = {"request": request})
+    postulacion =  Postulacion.obtener_por_identificacion_usuario(sesion[1].get("id"))
+    movilidad = {}
+    if (postulacion):
+        movilidad =  Movilidad.obtener_por_postulacion(str(postulacion["id_postulacion"]))
+        if(movilidad):
+            movilidad = movilidad.to_dict()
+        else:
+            movilidad = {}
     context = {
         "request": request,
-        "postulacion_json": Postulacion.obtener_por_identificacion_usuario(sesion[1].get("id")),
-       "docs_ori_json": Doc_ori.obtener_select(EMovilidad.Outgoing)
+        "postulacion_json": postulacion,
+        "movilidad_json": movilidad,
+        "docs_ori_json": Doc_ori.obtener_select(EMovilidad.Outgoing)
     }
     return templates.TemplateResponse("dashboard/estudiante/movilidad_estudiante.html", context)
 
@@ -195,26 +228,28 @@ async def movilidad_estudiante(request: Request,access_token: str = Cookie(None)
 async def movilidades_inc(request: Request,access_token: str = Cookie(None)):
     context = {
         "request": request,
-                "convocatorias_json": Convocatoria.obtener_todos(),
-        "docs_ori_json": Doc_ori.obtener_select(EMovilidad.Outgoing),
-        "categorias_json": Categoria_doc.obtener_todos(EMovilidad.Outgoing)
+        "movilidades_entrantes_json":MovilidadEntrante.obtener_todos(),
+        "tipo_movilidades_json": ProgramaMovilidad.obtener_todos(EMovilidad.Incoming.value)
+
     }
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Coor_incoming])
     if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", context)
     return templates.TemplateResponse("dashboard/coordinador-entrante/movilidades.html", context)
 
-@router.get("/movilidades_inc_view", response_class=HTMLResponse)
-async def movilidades_inc(request: Request,access_token: str = Cookie(None)):
-    context = {
-        "request": request,
-                "convocatorias_json": Convocatoria.obtener_todos(),
-        "docs_ori_json": Doc_ori.obtener_select(EMovilidad.Outgoing),
-        "categorias_json": Categoria_doc.obtener_todos(EMovilidad.Outgoing)
-    }
+@router.get("/movilidades_inc_view/{id}", response_class=HTMLResponse)
+async def movilidades_inc(request: Request,
+                          id: int,
+                          access_token: str = Cookie(None)):
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Coor_incoming])
-    if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", context)
-    return templates.TemplateResponse("dashboard/coordinador-entrante/movilidad.html", context)
-
+    if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", {"request": request})
+    movilidad = MovilidadEntrante.obtener_por_id(id)
+    if movilidad:
+        context = {
+            "request": request,
+            "movilidad_entrante_json":movilidad.to_dict(),
+        }
+        return templates.TemplateResponse("dashboard/coordinador-entrante/movilidad.html", context)
+    return RedirectResponse(url="/movilidades_inc", status_code=303)
 
 #----------------------------------------------------------------------------------------------------------#
 
@@ -253,26 +288,48 @@ async def movilidades(request: Request,access_token: str = Cookie(None)):
     if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", context)
     return templates.TemplateResponse("dashboard/director/movilidades_out.html", context)
 
+@router.get("/movilidad_out_view/{id}", response_class=HTMLResponse)
+async def movilidades_out(request: Request,
+                          id: int,
+                          access_token: str = Cookie(None)):
+    
+    sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Director])
+    if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", {"request": request})
+    movilidad = Movilidad.obtener_por_id(id)
+    if movilidad:
+        postulacion =  Postulacion.obtener_por_id(movilidad.id_postulacion)
+        print(postulacion)
+        context = {
+            "request": request,
+            "postulacion_json":json.dumps(dict(postulacion), default=str),
+            "docs_ori_json":json.dumps(Doc_ori.obtener_select(EMovilidad.Outgoing), default=str),
+            "movilidad_entrante_json":movilidad.to_dict(),
+        }
+        return templates.TemplateResponse("dashboard/director/movilidad_out.html", context)
+
 @router.get("/movilidades_inc_dir", response_class=HTMLResponse)
-async def movilidades_inc(request: Request,access_token: str = Cookie(None)):
+async def movilidades_inc_dir(request: Request,access_token: str = Cookie(None)):
     context = {
         "request": request,
-                "convocatorias_json": Convocatoria.obtener_todos(),
-        "docs_ori_json": Doc_ori.obtener_select(EMovilidad.Outgoing),
-        "categorias_json": Categoria_doc.obtener_todos(EMovilidad.Outgoing)
+        "movilidades_entrantes_json":MovilidadEntrante.obtener_todos(),
+        "tipo_movilidades_json": ProgramaMovilidad.obtener_todos(EMovilidad.Incoming.value)
+
     }
-    sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Director])
+    sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Coor_incoming,ERol.Director])
     if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", context)
     return templates.TemplateResponse("dashboard/director/movilidades_entrante.html", context)
 
 @router.get("/movilidades_inc_dir_view", response_class=HTMLResponse)
-async def movilidades_inc(request: Request,access_token: str = Cookie(None)):
-    context = {
-        "request": request,
-                "convocatorias_json": Convocatoria.obtener_todos(),
-        "docs_ori_json": Doc_ori.obtener_select(EMovilidad.Outgoing),
-        "categorias_json": Categoria_doc.obtener_todos(EMovilidad.Outgoing)
-    }
-    sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Director])
-    if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", context)
-    return templates.TemplateResponse("dashboard/director/movilidad_entrante.html", context)
+async def movilidades_inc_dir_view(request: Request,
+                          id: int,
+                          access_token: str = Cookie(None)):
+    sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Coor_incoming,ERol.Director])
+    if not sesion[0]:  return templates.TemplateResponse("dashboard/redirect-login.html", {"request": request})
+    movilidad = MovilidadEntrante.obtener_por_id(id)
+    if movilidad:
+        context = {
+            "request": request,
+            "movilidad_entrante_json":movilidad.to_dict(),
+        }
+        return templates.TemplateResponse("dashboard/coordinador-entrante/movilidad.html", context)
+    return RedirectResponse(url="/movilidades_inc", status_code=303)

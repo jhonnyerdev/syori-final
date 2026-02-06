@@ -6,204 +6,196 @@ import psycopg2.extras
 from datetime import date
 from typing import List
 
-from app.models.Enumerations import EEstadoConvocatoria, EEstadoPostulacion
+from app.models.Enumerations import EEstadoConvocatoria, EEstadoMovilidadEntrante, EEstadoPostulacion
 from app.models.EstudianteModel import Estudiante
 from app.models.MovilidadModel import Movilidad
 from app.models.ProgramaMovilidadModel import ProgramaMovilidad
-from app.models.DocEstudianteModel import Doc_estudiante
+from app.models.DocEstudianteModel import Doc_estudiante, Doc_estudiante_incoming
 from app.services import PostgresqlConexion
 
 class MovilidadEntrante(BaseModel):
     id: Optional[int] = None
-    estudiante: Estudiante
-    pais_destino: str
-    institucion_destino: str
-    estado: EEstadoPostulacion
+    nombre_movilidad: str
+    nombre_estudiante: str
+    institucion_origen: str
+    pais_origen:str
+    estado: EEstadoMovilidadEntrante
     fecha_registro: date
+    fecha_finalizacion: Optional[date] = None
     path_documentos: str
-    docs_estudiante:  Optional[List[Doc_estudiante]] = None
-    movilidad: Optional[Movilidad] = None
+    docs_estudiante:  Optional[List[Doc_estudiante_incoming]] = List[None]
+    Programa_movilidad: ProgramaMovilidad
 
 
-
-    @staticmethod
-    def obtener_postulacion_por_id(id: str) -> "Postulacion":
+    def obtener_todos()-> List[dict]:
         conn = None
         try:
             conn = PostgresqlConexion.Postgresql.open()
             cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-
             cursor.execute(
-                "SELECT * FROM postulacion WHERE id = %s",
-                (id,)
+                """select  id,estado,nombre_movilidad, nombre_estudiante, pais_origen, institucion_origen from movilidad_entrante ORDER BY id DESC;;"""
             )
+            movilidades = cursor.fetchall()
+            return movilidades
+        except Exception as e:
+            raise Exception(f"Error al obtener programas: {str(e)}")
+        finally:
+            if conn:
+                PostgresqlConexion.Postgresql.close(conn)
+
+    def create(movilidad_entrante:"MovilidadEntrante") -> Optional["MovilidadEntrante"]:
+        conn = None
+        try:
+            conn = PostgresqlConexion.Postgresql.open()
+            cursor = conn.cursor()
+
+            cursor.execute("""
+                INSERT INTO movilidad_entrante (
+                    nombre_movilidad,
+                    nombre_estudiante,
+                    institucion_origen,
+                    pais_origen,
+                    estado,
+                    fecha_registro,
+                    fecha_finalizacion,
+                    path_documentos,
+                    id_programa_movilidad
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id;
+            """, (
+                movilidad_entrante.nombre_movilidad.id if isinstance(movilidad_entrante.nombre_movilidad, Estudiante) else movilidad_entrante.nombre_movilidad,
+                movilidad_entrante.nombre_estudiante,
+                movilidad_entrante.institucion_origen,
+                movilidad_entrante.pais_origen,
+                movilidad_entrante.estado.value,
+                movilidad_entrante.fecha_registro or date.today(),
+                None, 
+                movilidad_entrante.path_documentos,
+                movilidad_entrante.Programa_movilidad.id if isinstance(movilidad_entrante.Programa_movilidad, ProgramaMovilidad) else movilidad_entrante.Programa_movilidad
+            ))
+            new_id = cursor.fetchone()[0]
+            conn.commit()
+            movilidad_entrante.id = new_id
+            return movilidad_entrante
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            raise Exception(f"Error al crear la movilidad entrante: {str(e)}")
+
+        finally:
+            if conn:
+                PostgresqlConexion.Postgresql.close(conn)
+
+
+    def to_dict(self):
+        docs = []
+        if self.docs_estudiante:
+            for k in self.docs_estudiante:
+                docs.append(k.to_dict())
+
+        return {
+            "id": self.id,
+            "estado": self.estado.value,
+            "nombre_movilidad":self.nombre_movilidad,
+            "nombre_estudiante":self.nombre_estudiante,
+            "pais_origen":self.pais_origen,
+            "institucion_origen":self.institucion_origen,
+            "fecha_registro":self.fecha_registro.strftime("%Y-%m-%d"),
+            "docs_estudiante":docs,
+            "programa_movilidad": self.Programa_movilidad.nombre,
+        }
+
+    @staticmethod
+    def obtener_por_id(id: str) -> Optional["MovilidadEntrante"]:
+        conn = None
+        try:
+            conn = PostgresqlConexion.Postgresql.open()
+            cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            cursor.execute(
+                    "select  * from movilidad_entrante WHERE id = %s",
+                    (id,)
+                    )
             row = cursor.fetchone()
             if not row:
-                raise ValueError("No se encontró la postulación")
-            postulacion = Postulacion(  id=row["id"],
-                                       estudiante=Estudiante.obtener_estudiante_por_id(row["identificacion_estudiante"]),
-                                       pais_destino = row["pais_destino"],
-                                       institucion_destino = row["institucion_destino"],
-                                       estado =  EEstadoPostulacion(row["estado"]),
-                                       fecha_registro=row["fecha_registro"],
-                                       path_documentos=row["path_documentos"]
+                return None
+            docs = []
+            if row["docs_estudiante"]:
+                for doc in row["docs_estudiante"]:
+                    docs.append(Doc_estudiante_incoming(nombre= doc["nombre"],file_name=doc["file_name"]))
+            movilidad = MovilidadEntrante(
+                                        id=row["id"],
+                                        nombre_movilidad=row["nombre_movilidad"],
+                                        nombre_estudiante=row["nombre_estudiante"],
+                                        institucion_origen=row["institucion_origen"],
+                                        pais_origen=row["pais_origen"],
+                                        estado=EEstadoMovilidadEntrante(row["estado"]),
+                                        fecha_registro=row["fecha_registro"],
+                                        fecha_finalizacion=row["fecha_finalizacion"],
+                                        path_documentos=row["path_documentos"],
+                                        docs_estudiante=docs,
+                                        Programa_movilidad=ProgramaMovilidad.obtener_por_id(row["id_programa_movilidad"])
                                        )
-            return postulacion
+            return movilidad
         except Exception as e:
-            raise Exception(f"Error al obtener postulacion: {str(e)}")
+            raise Exception(f"Error al obtener la movilidad entrante: {e}")
         finally:
             if conn:
                 PostgresqlConexion.Postgresql.close(conn)
 
-
-    @staticmethod
-    def obtener_por_id(id: str) -> List[dict]:
+    def agregarDocumento(self,documento: "Doc_estudiante_incoming") -> bool:
         conn = None
         try:
             conn = PostgresqlConexion.Postgresql.open()
             cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-
+            
+            # Obtener el campo docs_estudiante actual
             cursor.execute(
-                "SELECT * FROM postulacion WHERE id = %s",
-                (id,)
+                "SELECT docs_estudiante FROM movilidad_entrante WHERE id = %s",
+                (self.id,)
             )
             row = cursor.fetchone()
             if not row or "docs_estudiante" not in row:
-                raise ValueError("No se encontró la postulación o el campo docs_estudiante")
-
-            return row
-        except Exception as e:
-            raise Exception(f"Error al obtener programa academico: {str(e)}")
-        finally:
-            if conn:
-                PostgresqlConexion.Postgresql.close(conn)
-
-    def obtener_todos(id_convocatoria: int)-> List[dict]:
-        conn = None
-        try:
-            conn = PostgresqlConexion.Postgresql.open()
-            cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-            cursor.execute(
-                """SELECT po.id, po.estado, es.nombres , es.apellidos,po.pais_destino,po.institucion_destino, docs_estudiante
-                FROM 
-                    convocatoria co,
-                    Estudiante es,
-                    postulacion po
-
-                WHERE
-                    co.id = %s AND
-                    co.id = po.id_convocatoria AND
-                    es.identificacion = po.identificacion_estudiante
-                ;""",(id_convocatoria,)
-            )
-            postulaciones = cursor.fetchall()
-            return postulaciones
-        except Exception as e:
-            raise Exception(f"Error al obtener postulaciones: {str(e)}")
-        finally:
-            if conn:
-                PostgresqlConexion.Postgresql.close(conn)
-
-    def obtener_por_identificacion_usuario(id_usuario: int)-> List[dict]:
-        conn = None
-        try:
-            conn = PostgresqlConexion.Postgresql.open()
-            cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-            cursor.execute(
-                """SELECT po.id idpostulacion ,co.nombre convocatoria,
-                co.descripcion descripcion, co.fecha_extemporanea fecha_extemporanea,
-                po.estado estado_postulacion,po.path_documentos, po.pais_destino pais,po.institucion_destino institucion, docs_estudiante
-                FROM 
-                    convocatoria co,
-                    Estudiante es,
-                    postulacion po
-
-                WHERE
-                    co.id = po.id_convocatoria AND
-                    es.identificacion = po.identificacion_estudiante AND
-                    es.id_usuario = %s""",(id_usuario,)
-            )
-            row = cursor.fetchone()
-            if (row):
-                return {"id_postulacion":row["idpostulacion"],
-                        "convocatoria":row["convocatoria"],
-                        "descripcion":row["descripcion"],
-                        "fecha_extemporanea":row["fecha_extemporanea"].strftime("%Y-%m-%d"),
-                        "estado_postulacion":row["estado_postulacion"],
-                        "pais":row["pais"],
-                        "institucion":row["institucion"],
-                        "path_documentos": row["path_documentos"],
-                        "docs_estudiante":row["docs_estudiante"]
-                        }
-            else:
-                return {}
-        except Exception as e:
-            raise Exception(f"Error al obtener postulaciones: {str(e)}")
-        finally:
-            if conn:
-                PostgresqlConexion.Postgresql.close(conn)
-
-    staticmethod
-    def actualizarDocumento(id_postulacion: int, documento : Doc_estudiante) -> bool:
-        conn = None
-        try:
-            conn = PostgresqlConexion.Postgresql.open()
-            cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-
-            cursor.execute(
-                "SELECT docs_estudiante FROM postulacion WHERE id = %s",
-                (id_postulacion,)
-            )
-            row = cursor.fetchone()
-            print(1)
-            if not row or "docs_estudiante" not in row:
-                raise ValueError("No se encontró la postulación o el campo docs_estudiante")
+                raise ValueError("No se encontró la movilidad o el campo docs_estudiante")
 
             docs = row["docs_estudiante"]
-            if isinstance(docs, str):
+            if not docs:
+                docs = []
+            elif isinstance(docs, str):
                 docs = json.loads(docs)
 
-            encontrado = False
+            # Verificar si ya existe un documento con el mismo nombre
             for doc in docs:
-                if (documento.doc_ori.id == doc["id_doc_ori"]):
-                    encontrado = doc
-                    break
-            if not encontrado:
-                raise ValueError("Documento no encontrado en la postulación")
+                if (documento.nombre == doc["nombre"]):
+                    raise ValueError("El documento ya existe")
+            
+            # Crear la estructura del nuevo documento
+            nuevo_doc = {
+                "nombre": documento.nombre,
+                "file_name": documento.file_name,
+            }
+            print(nuevo_doc)
 
+            # Insertar el nuevo documento al arreglo JSON
             cursor.execute(
                 """
-                UPDATE postulacion
-                SET docs_estudiante = (
-                  SELECT jsonb_agg(
-                    CASE
-                      WHEN (elem->>'id_doc_ori')::int = %s THEN
-                        jsonb_set(
-                          jsonb_set(
-                            jsonb_set(
-                              elem,
-                              '{file_name}', to_jsonb(%s::text)
-                            ),
-                            '{estado}', to_jsonb(%s::text)
-                          ),
-                          '{motivo_rechazo}', to_jsonb(COALESCE(%s, '')::text)
-                        )
-                      ELSE elem
+                UPDATE movilidad_entrante
+                SET docs_estudiante = 
+                    CASE 
+                        WHEN docs_estudiante IS NULL OR docs_estudiante::text = '[]' THEN 
+                            to_jsonb(ARRAY[ %s::jsonb ])
+                        ELSE 
+                            docs_estudiante::jsonb || %s::jsonb
                     END
-                  )
-                  FROM jsonb_array_elements(docs_estudiante::jsonb) AS elem
-                )
                 WHERE id = %s;
                 """,
                 (
-                    documento.doc_ori.id,           # id_doc_ori
-                    documento.file_name,            # nuevo file_name
-                    documento.estado.value,         # nuevo estado
-                    documento.motivo_rechazo,       # puede ser None o ''
-                    id_postulacion                  # id de la postulacion
+                    json.dumps(nuevo_doc),
+                    json.dumps([nuevo_doc]),
+                    self.id
                 )
             )
-
             conn.commit()
             return True
 
@@ -214,47 +206,104 @@ class MovilidadEntrante(BaseModel):
             print(e)
             if conn:
                 conn.rollback()
-            raise Exception(f"Error al actualizar documento: {str(e)}")
+            raise Exception(f"Error al agregar documento: {str(e)}")
         finally:
             if conn:
                 PostgresqlConexion.Postgresql.close(conn)
 
-    
-    def aceptar_postulacion(self) -> bool:
+    def eliminarDocumento(self, file_name: str) -> bool:
         conn = None
         try:
             conn = PostgresqlConexion.Postgresql.open()
             cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-            if(self.estado in [EEstadoPostulacion.Aceptado,EEstadoPostulacion.Rechazado,EEstadoPostulacion.Cancelado]):
-                raise ValueError("Esta no se puede aceptar")
 
-            if(self.estado not in [EEstadoPostulacion.Postulado]):
-                raise ValueError("No se puede aceptar hasta que sea postulada")
-            self.estado = EEstadoPostulacion.Aceptado
-            cursor.execute("""
-                UPDATE postulacion 
-                SET estado = %s 
+            # Obtener los documentos actuales
+            cursor.execute(
+                "SELECT docs_estudiante FROM movilidad_entrante WHERE id = %s",
+                (self.id,)
+            )
+            row = cursor.fetchone()
+            if not row or "docs_estudiante" not in row:
+                raise ValueError("No se encontró la movilidad o el campo docs_estudiante")
+
+            docs = row["docs_estudiante"]
+            if not docs:
+                raise ValueError("No hay documentos registrados")
+            elif isinstance(docs, str):
+                docs = json.loads(docs)
+
+            # Filtrar los documentos quitando el que coincide con el file_name
+            nuevos_docs = [doc for doc in docs if doc.get("file_name") != file_name]
+
+            if len(nuevos_docs) == len(docs):
+                raise ValueError("No se encontró ningún documento con ese file_name")
+
+            # Actualizar el registro en la base de datos
+            cursor.execute(
+                """
+                UPDATE movilidad_entrante
+                SET docs_estudiante = %s
                 WHERE id = %s;
-            """, (self.estado.value, self.id))
+                """,
+                (json.dumps(nuevos_docs), self.id)
+            )
             conn.commit()
-            #row = cursor.fetchone()
             return True
+
+        except ValueError as ve:
+            print(ve)
+            raise ve
         except Exception as e:
-            raise Exception(f"{str(e)}")
+            print(e)
+            if conn:
+                conn.rollback()
+            raise Exception(f"Error al eliminar documento: {str(e)}")
         finally:
             if conn:
                 PostgresqlConexion.Postgresql.close(conn)
 
-    def postular_postulacion(self) -> bool:
+    def finalizar_movilidad(self) -> bool:
+         conn = None
+         try:
+             conn = PostgresqlConexion.Postgresql.open()
+             cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+             if(self.estado in [EEstadoMovilidadEntrante.Finalizada]):
+                 raise ValueError("Esta movilidad ya fue finalizada")
+             
+             if(self.estado in [EEstadoMovilidadEntrante.Cancelada]):
+                 raise ValueError("Esta movilidad ya fue cancelada")
+
+             self.estado = EEstadoMovilidadEntrante.Finalizada
+             cursor.execute("""
+                 UPDATE movilidad_entrante
+                 SET estado = %s 
+                 WHERE id = %s;
+             """, (self.estado.value, self.id))
+             conn.commit()
+             return True
+         except Exception as e:
+             raise Exception(f"{str(e)}")
+         finally:
+             if conn:
+                 PostgresqlConexion.Postgresql.close(conn)
+
+    def cancelar_movilidad(self) -> bool:
         conn = None
         try:
             conn = PostgresqlConexion.Postgresql.open()
             cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-            if(self.estado in [ EEstadoPostulacion.Postulado,EEstadoPostulacion.Aceptado,EEstadoPostulacion.Rechazado,EEstadoPostulacion.Cancelado]):
-                raise ValueError("Esta no se puede postular")
-            self.estado = EEstadoPostulacion.Postulado
+
+            if(self.estado in [EEstadoMovilidadEntrante.Finalizada]):
+                raise ValueError("Esta movilidad ya fue finalizada")
+            
+            if(self.estado in [EEstadoMovilidadEntrante.Cancelada]):
+                raise ValueError("Esta movilidad ya fue cancelada")
+            
+            self.estado = EEstadoMovilidadEntrante.Cancelada
+
             cursor.execute("""
-                UPDATE postulacion 
+                UPDATE movilidad_entrante
                 SET estado = %s 
                 WHERE id = %s;
             """, (self.estado.value, self.id))

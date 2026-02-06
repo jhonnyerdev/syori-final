@@ -279,10 +279,11 @@
         </div>
         <div>
           <label class="form-label" for="exampleTextarea">Descripción (opcional)</label>
-          <textarea class="form-control" name="descripcion" rows="3" style="height: 56px;"></textarea>
+          <input required type="text" name="descripcion">
+
         </div>
         <div>
-          <label  class="form-label" for="exampleTextarea">Archivo (opcional)</label>
+          <label class="form-label" for="exampleTextarea">Archivo (opcional)</label>
           <input type="file" accept=".pdf,.doc,.docx,.png,.xlsx,.jpg,.jpeg,.img,.pptx" name="file">
         </div>
 
@@ -318,9 +319,9 @@
             .filter(documento => documento.id_categoria === categoria.id)
             .map(documento => ({
               id: documento.id,
-              file_name:documento.file_name,
+              file_name: documento.file_name,
               nombre: documento.nombre,
-              descripcion:documento.descripcion
+              descripcion: documento.descripcion
             }));
 
           return {
@@ -365,10 +366,10 @@
                       <div class="document-item">
                         <span>${documento.nombre}</span>
                         <div class="document-actions">
-                          ${ documento.file_name ? 
-                          "<i class='fas title='Vista Previa'>👁️‍🗨️</i><i class='fas fa-download' title='Descargar'>":
-                             ""}
-                            </i>
+                          ${documento.file_name ?
+                    "<!-- <i class='fas title='Vista Previa'>👁️‍🗨️</i>--><a  class='fas fa-download' style='color: #1b8bd1;' href='/api/doc_ori/postulacion-download/" + documento.id + "'></a> ":
+                    ""}
+                           
                           <!-- <i class="fas fa-edit" title="Editar"></i> -->
                           <i class="fas fa-trash" title="Eliminar" onclick="eliminarDocumento(${documento.id});"></i>
                         </div>
@@ -472,7 +473,7 @@
 
           if (!response.ok) {
             Swal.fire({
-              icon: "error",
+              type: "error",
               title: "Error",
               text: data.message || "Error al crear categoria",
             });
@@ -490,7 +491,7 @@
           document.getElementById('categoriaName').value = '';
 
           Swal.fire({
-            icon: "success",
+            type: "success",
             title: "Categoria creado",
             text: data.message || "El categoria se ha creado exitosamente.",
           });
@@ -498,7 +499,7 @@
         } catch (error) {
           console.error("Error al crear categoria:", error);
           Swal.fire({
-            icon: "error",
+            type: "error",
             title: "Error",
             text: "Ocurrió un error al crear el categoria. Por favor, intente nuevamente.",
           });
@@ -595,7 +596,7 @@
       const formData = new FormData(event.target);
       // Llamar a la función para crear el programa académico con el FormData
       await crearProgramaAcademico(formData);
-    /*   $("#exampleModalCenter").modal("hide"); */
+      /*   $("#exampleModalCenter").modal("hide"); */
     });
 
     async function crearProgramaAcademico(formData) {
@@ -610,7 +611,7 @@
 
         if (!response.ok) {
           Swal.fire({
-            type: "error", // Cambiado de "type" a "icon"
+            type: "error",
             title: "Error",
             text: data.message || "Error al registrar documento",
           });
@@ -641,10 +642,14 @@
         }
 
         Swal.fire({
-          type: "success", // Cambiado de "type" a "icon"
-          title: "Programa creado",
+          type: "success",
+          title: "Documento subido con exito",
           text: data.message || "El documento se ha creado exitosamente.",
         });
+        setTimeout(() => {
+          window.location.reload();
+        }, 1500);
+
 
       } catch (error) {
         console.error("Error al registrar documento", error);

@@ -110,18 +110,27 @@ class Postulacion(BaseModel):
             conn = PostgresqlConexion.Postgresql.open()
             cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
             cursor.execute(
-                """SELECT po.id idpostulacion ,co.nombre convocatoria,
-                co.descripcion descripcion, co.fecha_extemporanea fecha_extemporanea,
-                po.estado estado_postulacion,po.path_documentos, po.pais_destino pais,po.institucion_destino institucion, docs_estudiante
-                FROM 
-                    convocatoria co,
-                    Estudiante es,
-                    postulacion po
-
-                WHERE
-                    co.id = po.id_convocatoria AND
-                    es.identificacion = po.identificacion_estudiante AND
-                    es.id_usuario = %s""",(id_usuario,)
+                """SELECT 
+                        po.id AS idpostulacion,
+                        co.nombre AS convocatoria,
+                        co.descripcion AS descripcion,
+                        co.fecha_extemporanea AS fecha_extemporanea,
+                        po.estado AS estado_postulacion,
+                        po.path_documentos,
+                        po.pais_destino AS pais,
+                        po.institucion_destino AS institucion,
+                        po.docs_estudiante
+                    FROM postulacion po
+                    JOIN convocatoria co ON co.id = po.id_convocatoria
+                    JOIN Estudiante es ON es.identificacion = po.identificacion_estudiante
+                    LEFT JOIN movilidad mo ON mo.id_postulacion = po.id        -- Movilidad opcional
+                    WHERE 
+                        es.id_usuario = %s
+                        AND (
+                                po.estado IN ('documentar', 'postulado')        -- Postulación activa SIN importar movilidad
+                             OR mo.estado IN ('documentar', 'enviado', 'realizacion') -- Movilidad activa si existe
+        );
+                """,(id_usuario,)
             )
             row = cursor.fetchone()
             if (row):
@@ -155,7 +164,6 @@ class Postulacion(BaseModel):
                 (id_postulacion,)
             )
             row = cursor.fetchone()
-            print(1)
             if not row or "docs_estudiante" not in row:
                 raise ValueError("No se encontró la postulación o el campo docs_estudiante")
 
@@ -203,7 +211,6 @@ class Postulacion(BaseModel):
                     id_postulacion                  # id de la postulacion
                 )
             )
-
             conn.commit()
             return True
 
@@ -219,17 +226,51 @@ class Postulacion(BaseModel):
             if conn:
                 PostgresqlConexion.Postgresql.close(conn)
 
+    def postular_postulacion(self) -> bool:
+        conn = None
+        try:
+            conn = PostgresqlConexion.Postgresql.open()
+            cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+            if(self.estado in [EEstadoPostulacion.Postulado]):
+                raise ValueError("Esta postulación ya fue postulo")
+                        
+            if(self.estado in [EEstadoPostulacion.Aceptado]):
+                raise ValueError("Esta postulación ya fue aceptada")
+
+            if(self.estado in [EEstadoPostulacion.Rechazado]):
+                raise ValueError("Esta postulación ya fue rechazada")
+
+            if(self.estado in [EEstadoPostulacion.Cancelado]):
+                raise ValueError("Postulación cancelada")           
+
+            self.estado = EEstadoPostulacion.Postulado
+            cursor.execute("""
+                UPDATE postulacion 
+                SET estado = %s 
+                WHERE id = %s;
+            """, (self.estado.value, self.id))
+            conn.commit()
+            return True
+        except Exception as e:
+            raise Exception(f"{str(e)}")
+        finally:
+            if conn:
+                PostgresqlConexion.Postgresql.close(conn)
     
     def aceptar_postulacion(self) -> bool:
         conn = None
         try:
             conn = PostgresqlConexion.Postgresql.open()
             cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-            if(self.estado in [EEstadoPostulacion.Aceptado,EEstadoPostulacion.Rechazado,EEstadoPostulacion.Cancelado]):
-                raise ValueError("Esta no se puede aceptar")
+                       
+            if(self.estado in [EEstadoPostulacion.Aceptado]):
+                raise ValueError("Esta postulación ya fue aceptada")
 
-            if(self.estado not in [EEstadoPostulacion.Postulado]):
-                raise ValueError("No se puede aceptar hasta que sea postulada")
+            if(self.estado in [EEstadoPostulacion.Rechazado]):
+                raise ValueError("Esta postulación ya fue rechazada")
+
+            if(self.estado in [EEstadoPostulacion.Cancelado]):
+                raise ValueError("Postulación ya fue cancelada")     
             self.estado = EEstadoPostulacion.Aceptado
             cursor.execute("""
                 UPDATE postulacion 
@@ -245,14 +286,22 @@ class Postulacion(BaseModel):
             if conn:
                 PostgresqlConexion.Postgresql.close(conn)
 
-    def postular_postulacion(self) -> bool:
+    def rechazar_postulacion(self) -> bool:
         conn = None
         try:
             conn = PostgresqlConexion.Postgresql.open()
             cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
-            if(self.estado in [ EEstadoPostulacion.Postulado,EEstadoPostulacion.Aceptado,EEstadoPostulacion.Rechazado,EEstadoPostulacion.Cancelado]):
-                raise ValueError("Esta no se puede postular")
-            self.estado = EEstadoPostulacion.Postulado
+
+            if(self.estado in [EEstadoPostulacion.Aceptado]):
+                raise ValueError("Esta postulación ya fue aceptada")
+
+            if(self.estado in [EEstadoPostulacion.Rechazado]):
+                raise ValueError("Esta postulación ya fue rechazada")
+
+            if(self.estado in [EEstadoPostulacion.Cancelado]):
+                raise ValueError("Postulación ya fue cancelada")     
+            
+            self.estado = EEstadoPostulacion.Rechazado
             cursor.execute("""
                 UPDATE postulacion 
                 SET estado = %s 
@@ -265,3 +314,38 @@ class Postulacion(BaseModel):
         finally:
             if conn:
                 PostgresqlConexion.Postgresql.close(conn)
+
+    def cancelar_postulacion(self) -> bool:
+        conn = None
+        try:
+            conn = PostgresqlConexion.Postgresql.open()
+            cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+
+            if(self.estado in [EEstadoPostulacion.Aceptado]):
+                raise ValueError("Esta postulación ya fue aceptada")
+
+            if(self.estado in [EEstadoPostulacion.Rechazado]):
+                raise ValueError("Esta postulación ya fue rechazada")
+
+            if(self.estado in [EEstadoPostulacion.Cancelado]):
+                raise ValueError("Postulación ya fue cancelada")     
+            
+            self.estado = EEstadoPostulacion.Cancelado
+            cursor.execute("""
+                UPDATE postulacion 
+                SET estado = %s 
+                WHERE id = %s;
+            """, (self.estado.value, self.id))
+            conn.commit()
+            return True
+        except Exception as e:
+            raise Exception(f"{str(e)}")
+        finally:
+            if conn:
+                PostgresqlConexion.Postgresql.close(conn)
+
+    def to_dict(self):
+        return {
+            "estudiante": self.estudiante.nombres,
+            "pais_destino": self.pais_destino
+        }

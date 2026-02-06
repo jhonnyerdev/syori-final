@@ -32,7 +32,7 @@ MIME_ALL_ACCEPTS = ["application/pdf","image/jpeg",
             "application/vnd.openxmlformats-officedocument.presentationml.presentation"]# .pptx
 
 async def validate_file(file: UploadFile, max_size_mb: int = 10, expected_type: str = None) -> None:
-    # 1️⃣ Validar tamaño
+    #  Validar tamaño
     file.file.seek(0, 2)  # mover puntero al final
     size_bytes = file.file.tell()
     file.file.seek(0)  # resetear puntero
@@ -40,7 +40,7 @@ async def validate_file(file: UploadFile, max_size_mb: int = 10, expected_type: 
     if size_bytes > max_size_mb * 1024 * 1024:
         raise HTTPException(400, f"Archivo excede el límite de {max_size_mb}MB")
 
-    # 2️⃣ Detectar tipo real
+    #  Detectar tipo real
     sample = await file.read(2048)
     file.file.seek(0)  # resetear puntero
 

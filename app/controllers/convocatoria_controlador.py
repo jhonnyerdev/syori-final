@@ -85,6 +85,21 @@ async def iniciar_convocatoria(
         print(e)
         return JSONResponse(status_code=500,content={"message": "Error interno del servidor"})
     
+
+@router.delete("/convocatoria/{id}")
+async def finalizar_convocatoria(id: int,access_token: str = Cookie(None)):
+    sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Coor_outgoing,ERol.Director])
+    if not sesion[0]:  return JSONResponse(status_code=401, content={"message": sesion[1]})
+    try:
+        convocatoria = Convocatoria.obtener_por_id(id)
+        if convocatoria:
+            finalizada  = convocatoria.finalizar()
+            if finalizada:
+                return JSONResponse(status_code=200, content={"message": "Se ha finalizado con éxito"}) 
+        return JSONResponse(status_code=404, content={"message":"convocatoria no encontrado"})
+    except Exception as e:
+        print(e)
+        return JSONResponse(status_code=500, content={'message': "Error interno del servidor"})
 #@router.delete("/programa_academico/{id}")
 #async def deleteProgramaAcademico(id: int,access_token: str = Cookie(None)):
 #    try:

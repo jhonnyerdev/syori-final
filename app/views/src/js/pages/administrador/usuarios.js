@@ -175,76 +175,7 @@ async function eliminar() {
   }
 }
 
-document
-  .getElementById("agregarProgramaAcademico")
-  .addEventListener("submit", async function (event) {
-    event.preventDefault(); // Evita el comportamiento predeterminado del formulario
 
-    // Crear el objeto FormData desde el formulario
-    const formData = new FormData(event.target);
-    // Llamar a la función para crear el programa académico con el FormData
-    await crearProgramaAcademico(formData);
-    $("#exampleModalCenter").modal("hide");
-  });
-
-async function crearProgramaAcademico(formData) {
-  try {
-    const response = await fetch("/api/programa_academico/", {
-      method: "POST",
-      body: formData,
-      redirect: "follow",
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      Swal.fire({
-        type: "error", // Cambiado de "type" a "icon"
-        title: "Error",
-        text: data.message || "Error al crear el programa académico",
-      });
-      return; // Importante: salir de la función si hay error
-    }
-
-    // Si la creación es exitosa, agregar el nuevo programa a la tabla
-    const tablaBody = document.querySelector("#tablaProgramasAcademicos tbody");
-
-    // Verificar si la tabla existe
-    if (!tablaBody) {
-      console.warn(
-        "No se encontró la tabla para agregar el programa académico"
-      );
-    } else {
-      const fila = document.createElement("tr");
-      fila.innerHTML = `
-        <td style="display:none;">${data.programa_academico.id}</td>
-        <td style="text-transform: capitalize;">${data.programa_academico.nombre}</td>
-      `;
-
-      // Agregar evento de click si es necesario
-      if (typeof seleccionarFila === "function") {
-        fila.addEventListener("click", function () {
-          seleccionarFila(fila);
-        });
-      }
-
-      tablaBody.appendChild(fila);
-    }
-
-    Swal.fire({
-      type: "success", // Cambiado de "type" a "icon"
-      title: "Programa creado",
-      text: data.message || "El programa académico se ha creado exitosamente.",
-    });
-  } catch (error) {
-    console.error("Error al crear programa académico:", error);
-    Swal.fire({
-      type: "error",
-      title: "Error",
-      text: "Ocurrió un error al crear el programa académico. Por favor, intente nuevamente.",
-    });
-  }
-}
 
 /* const inputNombre = document.getElementById("nombre");
 // Evento para actualizar el texto mientras escribes

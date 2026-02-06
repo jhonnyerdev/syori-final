@@ -1,0 +1,353 @@
+{% extends '/dashboard/plantilla-comun.html'%} {% block content %}
+<script>var docsOriData = JSON.parse({{ docs_ori_json | tojson }});
+    var movilidadSalienteData = JSON.parse('{{ movilidad_entrante_json | tojson }}');
+
+    var postulacionData = JSON.parse({{ postulacion_json  | tojson }});
+
+
+
+</script>
+<div class="pcoded-content">
+    <!-- Encabezado -->
+    <a href="/movilidades_out" class="btn btn-light" style="background-color: #ffffff; color: #000000;">
+        <i class="feather icon-arrow-left"></i> VOLVER
+    </a>
+    <div class="header text-center">
+        <h3>Proceso de Movilidad Académica Entrante</h3>
+        <!-- <p class="lead">Detalles de postulación</p> -->
+    </div>
+
+    <!-- Contenido dinámico -->
+    <div id="contenido-movilidad">
+        <!-- El contenido se cargará dinámicamente con JavaScript -->
+    </div>
+    <div class="modal-body" id="contentModalDocumentacion">
+        <div style="margin-left: 14px;margin-bottom: 20px;display: flex;">
+        </div>
+
+        <script>
+            let filaDocumentoSeleccionada = false;
+            var idDocumentoSeleccionado = false;
+            function seleccionarFilaDocumento(fila) {
+                var cells = false;
+                if (filaDocumentoSeleccionada) {
+                    filaDocumentoSeleccionada.classList.remove("selectedCell");
+                    if (filaDocumentoSeleccionada === fila) {
+                        filaDocumentoSeleccionada = false;
+                        idDocumentoSeleccionado = false;
+                        return;
+                    }
+                }
+                filaDocumentoSeleccionada = fila;
+                cells = filaDocumentoSeleccionada.getElementsByTagName("td");
+                idDocumentoSeleccionado = cells[0].innerHTML;
+                filaDocumentoSeleccionada.classList.add("selectedCell");
+                console.log(idDocumentoSeleccionado);
+            }
+            function mostrarModalDocs(id_movilidad) {
+                var content = `<div style="margin-left: 14px;margin-bottom: 20px;display: flex;">
+
+                        </div>
+`;
+                var ttable = document.createElement("table");
+                ttable.classList = ["table table-striped m-b-0"];
+                var thead = document.createElement("thead");
+                var th1 = document.createElement("th");
+                th1.style.display = "none";
+                var th2 = document.createElement("th");
+                th2.innerText = "Documento";
+                var th3 = document.createElement("th");
+                th3.innerText = "Estado";
+                var th4 = document.createElement("th");
+                th4.innerText = "Archivo"
+                var th5 = document.createElement("th");
+                th5.innerText = "Motivo Rechazo"
+                thead.appendChild(th1);
+                thead.appendChild(th2);
+                thead.appendChild(th3);
+                thead.appendChild(th4);
+                thead.appendChild(th5);
+
+                ttable.appendChild(thead);
+                var tbody = document.createElement("tbody");
+                if (!movilidadSalienteData) {
+                    return
+                }
+                if (typeof movilidadSalienteData.docs_estudiante === 'string') {
+                    try {
+                        // Paso 1: Reemplazar comillas simples por comillas dobles
+                        let jsonString = movilidadSalienteData.docs_estudiante.replace(/'/g, '"');
+
+                        // Paso 2: Reemplazar None por null (para valores nulos en JSON)
+                        jsonString = jsonString.replace(/None/g, 'null');
+
+                        // Paso 3: Parsear a array de objetos
+                        movilidadSalienteData.docs_estudiante = JSON.parse(jsonString);
+                    } catch (error) {
+                        console.error('Error al parsear docs_estudiante:', error);
+                        movilidadSalienteData.docs_estudiante = []; // Valor por defecto
+                    }
+                }
+                if (movilidadSalienteData.docs_estudiante) {
+                    movilidadSalienteData.docs_estudiante.forEach(element => {
+                        var fila = document.createElement("tr");
+                        content2 = "";
+                        content2 += `<td style="display:none">${element.id_doc_ori}</td>`;
+                        content2 += `<td>${buscarNombreDocumento(element.id_doc_ori)}</td>`;
+                        if (element.estado == "vacio") {
+                            content2 += `<td><span class="badge badge-primary"  style="background-color:#8B8B8BFF;">${element.estado}</span></td>`;
+                        }
+                        if (element.estado == "subido") {
+                            content2 += `<td><span class="badge badge-primary"  style="background-color:#FFAE00FF;">${element.estado}</span></td>`;
+                        }
+                        if (element.estado == "aceptado") {
+                            content2 += `<td><span class="badge badge-primary" style="background-color:#00C03AFF;">${element.estado}</span></td>`;
+                        }
+                        if (element.estado == "rechazado") {
+                            content2 += `<td><span class="badge badge-primary" style="background-color:#E90C0CFF;">${element.estado}</span></td>`;
+                        }
+                        content2 += `<td style="max-width: 300px;word-wrap: break-word;white-space: normal;">${element.file_name ? "<a style='color: #1b8bd1;' href='/api/movilidad/download/" + postulacionData.id + "/" + element.id_doc_ori + "?t=" + Date.now() + "'> <!-- <i class='fas title='Vista Previa'>👁️‍🗨️</i>-->descargar<i class='fas fa-download' title='Descargar'>" : "vacio"}</td>
+                            <td style="max-width: 300px;word-wrap: break-word;white-space: normal;">${element.motivo_rechazo ? element.motivo_rechazo : "-"} </td>`;
+                        fila.innerHTML = content2;
+                        fila.addEventListener("click", function () {
+                            seleccionarFilaDocumento(fila);
+                        });
+                        tbody.appendChild(fila);
+                    });
+                };
+                ttable.appendChild(tbody);
+                document.getElementById("contentModalDocumentacion").innerHTML = content;
+                document.getElementById("contentModalDocumentacion").appendChild(ttable);
+
+            }
+            mostrarModalDocs(movilidadSalienteData.id);
+
+
+
+            function buscarNombreDocumento(id) {
+                const x = docsOriData.find((r) => r.id === id);
+                return x ? x.nombre : null;
+            }
+            // Datos de movilidad académica - Puedes cambiar entre el objeto completo y {} vacío para probar
+
+            // Función para verificar si el objeto está vacío
+            function objetoVacio(obj) {
+                return Object.keys(obj).length === 0;
+            }
+
+            // Función para formatear fechas
+            function formatearFecha(fecha) {
+                const opciones = { year: "numeric", month: "long", day: "numeric" };
+                return new Date(fecha).toLocaleDateString("es-ES", opciones);
+            }
+
+            // Función para capitalizar texto
+            function capitalizar(texto) {
+                return texto.charAt(0).toUpperCase() + texto.slice(1);
+            }
+
+            // Función para obtener la clase del badge según el estado
+            function obtenerClaseEstado(estado) {
+                switch (estado) {
+                    case "cancelada":
+                        return "bg-danger";
+                    case "realizando":
+                        return "bg-success";
+                    case "finalizada":
+                        return "bg-warning";
+                    default:
+                        return "bg-secondary";
+                }
+            }
+
+            // Función para cargar los datos en la página
+            function cargarmovilidadSalienteData() {
+
+                const contenido = document.getElementById("contenido-movilidad");
+
+                // Verificar si el objeto está vacío
+                if (objetoVacio(movilidadSalienteData)) {
+                    location.redirect("/movilidades_inc");
+                    return;
+                }
+
+                // Si hay datos, mostrar la información de movilidad
+                contenido.innerHTML = `
+                <div class="row">
+                    
+                    <div class="col-md-6">
+                        <div class="card info-card">
+                            
+                            <div class="card-body" id="destino-info">
+                                <!-- Los datos se cargarán dinámicamente con JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <!-- Tabla de documentos -->
+
+                <div class="card document-table">
+                    <div class="card-header bg-info text-white" style="background-color:#009dff !important">
+                        <h5 class="mb-0" style="color:white">Proceso de Movilidad</h5>
+                        <p><strong>Estado:</strong>
+                            <span id="estado-postulacion" class="badge bg-warning text-dark status-badge"></span>
+                        <strong>Fecha Finalizacion: ${movilidadSalienteData.fecha_finalizacion} </strong>
+                            <span id="estado-postulacion" class="badge bg-warning text-dark status-badge"></span>
+                        </p>
+                    </div>
+
+                </div>
+            `;
+
+                // Información de la convocatoria
+                /* const convocatoriaInfo = document.getElementById("convocatoria-info");
+                convocatoriaInfo.innerHTML = `
+                        <p><strong>Nombre:</strong> ${movilidadSalienteData.nombre_movilidad
+                    }</p>
+                        <p><strong>Programa Movilidad:</strong> ${movilidadSalienteData.programa_movilidad
+                    }</p>
+                        <p><strong>Estudiante:</strong> ${movilidadSalienteData.nombre_estudiante
+                    }</p>
+                        <p><strong>Fecha Registro:</strong> ${formatearFecha(
+                        movilidadSalienteData.fecha_registro
+                    )}</p>
+                    `; */
+
+                // Información del destino
+                const destinoInfo = document.getElementById("destino-info");
+                destinoInfo.innerHTML = `
+                <p><strong>País destino:</strong> ${postulacionData.pais_destino
+                    }</p>
+                <p><strong>Institución destino:</strong> ${postulacionData.institucion_destino
+                    }</p><p><strong>Fecha Registro:</strong> ${formatearFecha(
+                        movilidadSalienteData.fecha_registro
+                    )}</p>
+            `;
+
+                // Estado de la postulación
+                const estadoPostulacion = document.getElementById("estado-postulacion");
+                estadoPostulacion.textContent = capitalizar(movilidadSalienteData.estado);
+
+                // Tabla de documentos
+                const tablaDocumentos = document.getElementById("tabla-documentos");
+
+
+            }
+
+            // Cargar los datos cuando la página esté lista
+            cargarmovilidadSalienteData();
+
+
+
+            async function registrarDocumento(formData) {
+                try {
+                    const response = await fetch("/api/movilidad_entrante/documento", {
+                        method: "POST",
+                        body: formData,
+                        redirect: "follow",
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        Swal.fire({
+                            type: "error", // Cambiado de "type" a "icon"
+                            title: "Error",
+                            text: data.message || "Error al registrar documento",
+                        });
+                        return; // Importante: salir de la función si hay error
+                    }
+                    Swal.fire({
+                        type: "success", // Cambiado de "type" a "icon"
+                        title: "Subido",
+                        text: data.message || "El documento se ha creado exitosamente.",
+                    });
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 2000); // 5 segundos
+                } catch (error) {
+                    console.error("Error al registrar documento", error);
+                    Swal.fire({
+                        type: "error",
+                        title: "Error",
+                        text: "Ocurrió un error al crear el documento. Por favor, intente nuevamente.",
+                    });
+                }
+            }
+
+            async function aceptarDocumento(id_movilidad) {
+                if (!idDocumentoSeleccionado) {
+                    alert("Debe seleccionar un documento antes de continuar.");
+                    return;
+                }
+                try {
+                    // 👇 'FormData' va con F mayúscula y se usa 'append', no 'add'
+                    const formData = new FormData();
+                    formData.append("id_movilidad", id_movilidad);
+                    formData.append("id_doc_ori", idDocumentoSeleccionado);
+
+                    const response = await fetch("/api/movilidad/evaluar_doc", {
+                        method: "POST",
+                        body: formData,
+                        redirect: "follow",
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        alert(data.message || "Error al procesar el documento.");
+                        return; // 🔸 detener ejecución si hubo error
+                    }
+
+                    alert(data.message || "El documento se ha aceptado correctamente.");
+                    location.reload();
+                } catch (error) {
+                    console.error("Error al aceptar documento:", error);
+                    alert("Ha ocurrido un error en el servidor.");
+                }
+            }
+
+            async function rechazarDocumento(id_movilidad) {
+                var motivo_rechazo = document.getElementById("motivo_rechazo").value;
+                if (!idDocumentoSeleccionado) {
+                    alert("Debe seleccionar un documento antes de continuar.");
+                    return;
+                }
+                if (!motivo_rechazo) {
+                    alert("Debe ingresar el motivo rechazo.");
+                    return;
+                }
+                try {
+                    // 👇 'FormData' va con F mayúscula y se usa 'append', no 'add'
+                    const formData = new FormData();
+                    formData.append("id_movilidad", id_movilidad);
+                    formData.append("id_doc_ori", idDocumentoSeleccionado);
+                    formData.append("motivo_rechazo", motivo_rechazo);
+                    const response = await fetch("/api/movilidad/evaluar_doc", {
+                        method: "POST",
+                        body: formData,
+                        redirect: "follow",
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        alert(data.message || "Error al procesar el documento.");
+                        return; // 🔸 detener ejecución si hubo error
+                    }
+
+                    alert(data.message || "El documento se ha aceptado correctamente.");
+                    location.reload();
+                } catch (error) {
+                    console.error("Error al aceptar documento:", error);
+                    alert("Ha ocurrido un error en el servidor.");
+                }
+            }
+
+        </script>
+
+
+        {% endblock %}

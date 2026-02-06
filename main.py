@@ -74,6 +74,9 @@ app.include_router(postulacion_controlador.router, prefix="/api")
 from app.controllers import movilidad_controlador
 app.include_router(movilidad_controlador.router, prefix="/api")
 
+from app.controllers import movilidad_entrante_controlador
+app.include_router(movilidad_entrante_controlador.router, prefix="/api")
+
 #routes TESTS EMAIL
 from app.controllers import email_server_tests
 app.include_router(email_server_tests.router, prefix="/api")

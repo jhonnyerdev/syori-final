@@ -141,7 +141,7 @@ class Doc_ori(BaseModel):
 
     @field_validator('nombre')
     def validar_nombres(cls, n: str):
-        # Permitimos letras, espacios, comas y letras con tildes (á, é, í, ó, ú)
-        if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚ\s,]+$', n):
-            raise ValueError('Los nombres solo pueden contener letras, comas, espacios y tildes.')
+        # Permitimos letras, espacios, comas, números y letras con tildes
+        if not re.match(r'^[a-zA-Z0-9áéíóúÁÉÍÓÚ\s,]+$', n):
+            raise ValueError('El nombre solo puede contener letras, números, comas, espacios y tildes.')
         return n.lower()

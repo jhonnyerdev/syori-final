@@ -191,7 +191,38 @@ class Usuario(BaseModel):
     def from_dict(cls, data: dict) -> "Usuario":
         return cls(**data)
 
+    def cambiarEstado(self) -> List[Union[bool, str]]:
+        conn = None
+        try:
+            conn = PostgresqlConexion.Postgresql.open()
+            cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
+
+            if self.estado == EUEstado.Habilitado:
+                self.estado = EUEstado.Inhabilitado
+            else:
+                 self.estado = EUEstado.Habilitado
+
+            # Actualizar la contraseña en la base de datos
+            cursor.execute("""
+                UPDATE usuario 
+                SET estado = %s 
+                WHERE id = %s;
+            """, (self.estado.value, self.id))
+
+            conn.commit()
+
+            if cursor.rowcount > 0:
+                return [True, "Estado actualizado correctamente"]
+            else:
+                return [False, "Usuario no encontrado"]
+
+        except Exception as e:
+            print(f"Error al modificar estado: {str(e)}")
+            return [False, str(e)]
+        finally:
+            if conn:
+                PostgresqlConexion.Postgresql.close(conn)
     ################################## VALIDACION DE LOS ATRIBUTOS ############################
     
     @field_validator('id')

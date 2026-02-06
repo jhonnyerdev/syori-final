@@ -1,27 +1,11 @@
 {% extends '/dashboard/plantilla-comun.html'%} {% block content %}
 <script>
-    var convocatoriasData = JSON.parse('{{ convocatorias_json | tojson }}');
+    var convocatoriasData = {{ convocatorias_json | tojson | safe }};
     var docsOriData = JSON.parse('{{ docs_ori_json | tojson }}');
     var categoriasData = JSON.parse('{{ categorias_json | tojson }}');
+    movilidadesData = [
 
-    var postulacionesData = [
-        {
-            "id": 5,
-            "estado": "documentar",
-            "nombres": "katheryn stefany",
-            "apellidos": "guerrero pérez",
-            "pais_destino": "méxico",
-            "institucion_destino": "Universidad de queretaro",
-            "docs_estudiante": [
-                {
-                    "estado": "vacio",
-                    "file_name": "",
-                    "id_doc_ori": 3,
-                    "motivo_rechazo": ""
-                }
-            ]
-        }
-    ]
+    ];
 </script>
 
 {% raw %}
@@ -30,7 +14,7 @@
     <div>
         <div class="row align-items-center">
             <div class="col-md-12">
-                <h5 class="m-b-10">Postulaciones</h5>
+                <h5 class="m-b-10">Movilidades</h5>
             </div>
         </div>
     </div>
@@ -99,28 +83,26 @@
             </form>
         </div>
         <div style="margin-left: 14px;">
-            <button onclick="editar()" class="btn btn-success"
-                style="margin-right: 12px;background: #1e5504;border-color: #ffffff;">
-                Enviar
+            <button onclick="actualizarEstado(1)" class="btn btn-success"
+                style="margin-right: 5px;margin-left: 5px;background: #1e5504;border-color: #ffffff;">
+                1 - Enviar
             </button>
-            <button onclick="eliminar()" class="btn btn-danger"
-                style="margin-right: 12px;background: #1e5504;border-color: #ffffff;">
-                Realizacion
+            <label style="font-size: 20px;">➜</label>
+
+            <button onclick="actualizarEstado(2)" class="btn btn-success"
+                style="margin-right: 5px;margin-left: 5px;background: #1e5504;border-color: #ffffff;">
+                2 - Realización
             </button>
-            <button onclick="editar()" class="btn btn-success"
-                style="margin-right: 12px;background: #490000;border-color: #ffffff;">
-                Cancelar
-            </button>
-            <button onclick="editar()" class="btn btn-success"
-                style="margin-right: 12px;background: #1e5504;border-color: #ffffff;">
-                Finalizar
+            <label style="font-size: 20px;">➜</label>
+            <button onclick="actualizarEstado(3)" class="btn btn-success"
+                style="margin-right: 5px;margin-left: 5px;background: #1e5504;border-color: #ffffff;">
+                3 - Finalizar
             </button>
 
-            <!--  <button onclick="editar()" class="btn btn-warning"
-                style="box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1); margin-right: 12px;">
-                <i class="fas fa-edit"></i> Editar
-            </button> -->
-
+            <button onclick="actualizarEstado(4)" class="btn btn-danger"
+                style="margin-right: 5px;margin-left: 5px;background: #490000;border-color: #ffffff;">
+                🚨Cancelar
+            </button>
         </div>
         <div class="card-body">
             <div id="exampleModalCenter" class="modal fade" tabindex="-1" role="dialog"
@@ -370,23 +352,23 @@
         return x ? x.nombre : null;
     }
 
-    let filaPostulacionSeleccionada = false;
-    var idPostulacionSeleccionado = false;
+    let filaMovilidadSeleccionada = false;
+    var idMovilidadSeleccionado = false;
     function seleccionarFilaPostulacion(fila) {
         var cells = false;
-        if (filaPostulacionSeleccionada) {
-            filaPostulacionSeleccionada.classList.remove("selectedCell");
-            if (filaPostulacionSeleccionada === fila) {
-                filaPostulacionSeleccionada = false;
-                idPostulacionSeleccionado = false;
+        if (filaMovilidadSeleccionada) {
+            filaMovilidadSeleccionada.classList.remove("selectedCell");
+            if (filaMovilidadSeleccionada === fila) {
+                filaMovilidadSeleccionada = false;
+                idMovilidadSeleccionado = false;
                 return;
             }
         }
-        filaPostulacionSeleccionada = fila;
-        cells = filaPostulacionSeleccionada.getElementsByTagName("td");
-        idPostulacionSeleccionado = cells[0].innerHTML;
-        console.log(idPostulacionSeleccionado);
-        filaPostulacionSeleccionada.classList.add("selectedCell");
+        filaMovilidadSeleccionada = fila;
+        cells = filaMovilidadSeleccionada.getElementsByTagName("td");
+        idMovilidadSeleccionado = cells[0].innerHTML;
+        console.log(idMovilidadSeleccionado);
+        filaMovilidadSeleccionada.classList.add("selectedCell");
     }
 
     let filaDocumentoSeleccionada = false;
@@ -410,7 +392,7 @@
 
     async function getPostulaciones(id) {
         try {
-            const response = await fetch(`/api/postulacion?id_convocatoria=${id}`);
+            const response = await fetch(`/api/movilidad?id_convocatoria=${id}`);
             if (!response.ok)
                 throw new Error("Error al obtener los programas Academicos");
             const data = await response.json();
@@ -419,44 +401,44 @@
 
             tablaBody.innerHTML = "";
             if (
-                data.postulaciones &&
-                Array.isArray(data.postulaciones) &&
-                data.postulaciones.length > 0
+                data.movilidades &&
+                Array.isArray(data.movilidades) &&
+                data.movilidades.length > 0
             ) {
-                //postulacionesData = data.postulaciones;
-                postulacionesData.forEach((postulacion) => {
+                movilidadesData = data.movilidades;
+                console.log(movilidadesData);
+                movilidadesData.forEach((postulacion) => {
                     const fila = document.createElement("tr");
-
                     let part1 = `
                             <td style="display:none;">${postulacion.id}</td>
                             <td style="text-transform: capitalize;">${postulacion.estado}</td>
                             <td style="text-transform: capitalize;">${postulacion.nombres} ${postulacion.apellidos}</td>
                             <td style="text-transform: capitalize;">${postulacion.pais_destino}</td>
                             <td style="text-transform: capitalize;">${postulacion.institucion_destino}</td>
-                            <td style="text-transform: capitalize;"><button type="button" onclick="mostrarModalDocs(${postulacion.id})" class="btn btn-secondary btn-sm has-ripple">Ver Completo</button>`;
+                            <td style="text-transform: capitalize;"><button type="button" onclick="iramovilidad(${postulacion.id})" class="btn btn-secondary btn-sm has-ripple">Ver Completo</button>`;
+                    if (postulacion.docs_estudiante) {
+                        postulacion.docs_estudiante.forEach(element => {
+                            // Definir color según estado
+                            let color = "";
+                            switch (element.estado.toLowerCase()) {
+                                case "vacio":
+                                    color = "gray";
+                                    break;
+                                case "subido":
+                                    color = "orange";
+                                    break;
+                                case "aceptado":
+                                    color = "green";
+                                    break;
+                                case "rechazado":
+                                    color = "red";
+                                    break;
+                                default:
+                                    color = "lightgray"; // por si hay un estado desconocido
+                            }
 
-                    postulacion.docs_estudiante.forEach(element => {
-                        // Definir color según estado
-                        let color = "";
-                        switch (element.estado.toLowerCase()) {
-                            case "vacio":
-                                color = "gray";
-                                break;
-                            case "subido":
-                                color = "orange";
-                                break;
-                            case "aceptado":
-                                color = "green";
-                                break;
-                            case "rechazado":
-                                color = "red";
-                                break;
-                            default:
-                                color = "lightgray"; // por si hay un estado desconocido
-                        }
-
-                        // Agregar la bolita
-                        part1 += `
+                            // Agregar la bolita
+                            part1 += `
                         <span title="${element.estado}" 
                               style="
                                 display:inline-block;
@@ -468,8 +450,8 @@
                                 vertical-align:middle;
                               ">
                         </span>`;
-                    });
-
+                        });
+                    };
                     part1 += `</td>`;
 
                     fila.innerHTML = part1;
@@ -484,7 +466,7 @@
 
             } else if (data.postulaciones && data.postulaciones.length === 0) {
                 const fila = document.createElement("tr");
-                fila.innerHTML = `<td colspan="4">No hay postulaciones registradas</td>`;
+                fila.innerHTML = `<td colspan="4">No hay movilidades registradas</td>`;
                 tablaBody.appendChild(fila);
             }
             else {
@@ -503,7 +485,7 @@
         }
     }
     function mostrarModalDocs(id_postulacion) {
-        const postulacion = postulacionesData.find(p => p.id === id_postulacion);
+        const postulacion = movilidadesData.find(p => p.id === id_postulacion);
         if (!postulacion) {
             return;
         }
@@ -694,6 +676,67 @@
             alert("Ha ocurrido un error en el servidor.");
         }
     }
+    function iramovilidad(id_movilidad) {
+        location.href = "/movilidad_view/" + id_movilidad;
+    }
+
+    async function actualizarEstado(accion) {
+        if (!idMovilidadSeleccionado) {
+            alert("Movilidad no seleccionada");
+            return;
+        }
+        const result = await Swal.fire({
+            title: "¿Estás seguro?",
+            text: "",
+            type: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#3085d6",
+            cancelButtonColor: "#d33",
+            confirmButtonText: "Sí, confirmar cambio",
+        });
+        if (!result.value) {
+            return;
+        }
+        const formData = new FormData();
+        formData.append("id_movilidad", idMovilidadSeleccionado);
+        formData.append("accion", accion);
+
+        try {
+            const response = await fetch("/api/movilidad/estado/", {
+                method: "POST",
+                redirect: "follow",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                Swal.fire({
+                    type: "error",
+                    text: data.message,
+                });
+                return;
+            }
+
+            Swal.fire({
+                type: "success",
+                title: "Estado Modificado",
+                text: data.message,
+            });
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500);
+
+        } catch (error) {
+            console.error("Error al cambiar estado:", error);
+            Swal.fire({
+                type: "error",
+                title: "Error",
+                text: "Ocurrió un error al cambiar estado: " + error.message,
+            });
+        }
+    }
+    
 </script>
 <!-- <script src="/src/js/pages/administrador/programas_academicos.js"></script> -->
 {% endraw %} {% endblock %}

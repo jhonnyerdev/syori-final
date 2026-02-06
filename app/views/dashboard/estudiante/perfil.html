@@ -13,69 +13,114 @@
                     <h5>Perfil Estudiante</h5>
                 </div>
                 <div class="card-body">
-                    <div class="row">
-                        <div class="col-sm-6">
-                            <div class="mb-3"><label class="form-label">Nombres</label> <input type="text"
-                                    class="form-control"  value="{{perfil['nombres']}}" style="text-transform: capitalize;"></div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="mb-3"><label class="form-label">Apellidos</label> <input type="text"
-                                    class="form-control" value="{{perfil['apellidos']}}"  style="text-transform: capitalize;"></div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="mb-3"><label class="form-label">Indentificacion</label> <input type="number"
-                                    class="form-control" value="{{perfil['identificacion']}}" disabled></div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="mb-3"><label class="form-label">Correo Institucional</label> <input type="email"
-                                    disabled class="form-control" value="{{perfil['email']}}"></div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="mb-3"><label class="form-label">Dirección</label> <input type="text"
-                                    class="form-control" value="{{perfil['direccion']}}"></div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="mb-3"><label class="form-label">Celular</label> <input type="text"
-                                    class="form-control" value="{{perfil['celular'] }}"></div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="mb-3"><label class="form-label">Celular Emergencia</label> <input type="text"
-                                    class="form-control" value="{{perfil['celular_emergencia']}}"></div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="mb-3"><label class="form-label">Sede</label>
-
-                                <select name="" class="form-control">
-                                    <option value="">seleccionar</option>
-                                    <option value="1" {{"selected" if perfil['sede']==1 }}>Bucaramanga</option>
-                                    <option value="2" {{"selected" if perfil['sede']==2 }}>Barrancabermeja</option>
-                                    <option value="3" {{"selected" if perfil['sede']==3 }}>San Gil</option>
-                                </select>
-
-
+                    <form id="actualizarPerfil">
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <div class="mb-3"><label class="form-label">Nombres</label> <input type="text"
+                                        class="form-control" value="{{perfil['nombres']}}" name="nombres" required
+                                        style="text-transform: capitalize;"></div>
                             </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="mb-3"><label class="form-label">Programa Academico</label> <select name=""
-                                    class="form-control">
-                                    <option value="">seleccionar</option>
-                                    {% for item in programa %}
-                                    <option value="{{item.id}}" {{"selected" if perfil['programa']==item.id}}>
-                                        {{item.nombre}}</option>
-                                    {% endfor %}
-                                </select>
+                            <div class="col-sm-6">
+                                <div class="mb-3"><label class="form-label">Apellidos</label> <input type="text" name="apellidos" required
+                                        class="form-control" value="{{perfil['apellidos']}}"
+                                        style="text-transform: capitalize;"></div>
                             </div>
-                        </div>
+                            <div class="col-sm-6">
+                                <div class="mb-3"><label class="form-label">Indentificacion</label> <input type="number"
+                                        class="form-control" value="{{perfil['identificacion']}}" disabled></div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="mb-3"><label class="form-label">Correo Institucional</label> <input
+                                        type="email" disabled class="form-control" value="{{perfil['email']}}"></div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="mb-3"><label class="form-label">Dirección</label> <input type="text" name="direccion"
+                                        class="form-control" value="{{perfil['direccion']}}"></div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="mb-3"><label class="form-label">Celular</label> <input type="text" name="celular"
+                                        class="form-control" value="{{perfil['celular'] }}"></div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="mb-3"><label class="form-label">Celular Emergencia</label> <input name="celular_emergencia"
+                                        type="text" class="form-control" value="{{perfil['celular_emergencia']}}"></div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="mb-3"><label class="form-label">Sede</label>
 
-                    </div>
-                    <div class="mb-4">
-                        <center><button type="submit" class="btn btn-primary has-ripple">Guardar Cambios<span
-                                    class="ripple ripple-animate"
-                                    ></span></button>
-                        </center>
-                    </div>
+                                    <select name="sede" class="form-control">
+                                        <option value="">seleccionar</option>
+                                        <option value="1" {{"selected" if perfil['sede']==1 }}>Bucaramanga</option>
+                                        <option value="2" {{"selected" if perfil['sede']==2 }}>Barrancabermeja</option>
+                                        <option value="3" {{"selected" if perfil['sede']==3 }}>San Gil</option>
+                                    </select>
+
+
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="mb-3"><label class="form-label">Programa Academico</label>
+                                <select name="id_programa_academico"
+                                        class="form-control">
+                                        <option value="">seleccionar</option>
+                                        {% for item in programa %}
+                                        <option value="{{item.id}}" {{"selected" if perfil['programa']==item.id}}>
+                                            {{item.nombre}}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                        </div>
+                        <div class="mb-4">
+                            <center><button type="submit" class="btn btn-primary has-ripple">Guardar Cambios<span
+                                        class="ripple ripple-animate"></span></button>
+                            </center>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>
     </div>
+    <script>
+        document.getElementById("actualizarPerfil").addEventListener("submit", async function (event) {
+            event.preventDefault(); // Evita el comportamiento predeterminado del formulario
+            const formData = new FormData(event.target);
+            try {
+                const response = await fetch("/api/estudiante/actualizar_perfil", {
+                    method: "POST",
+                    body: formData,
+                    redirect: "follow",
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    Swal.fire({
+                        type: "error", // Cambiado de "type" a "icon"
+                        title: "Error",
+                        text: data.message || "Error al modificar Perfil",
+                    });
+                    return; // Importante: salir de la función si hay error
+                }
+                Swal.fire({
+                    type: "success", // Cambiado de "type" a "icon"
+                    title: "Actualizado",
+                    text: data.message || "Perfil actualizado.",
+                });
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000); // 5 segundos
+            } catch (error) {
+                console.error("Error al modificar perfil", error);
+                Swal.fire({
+                    type: "error",
+                    title: "Error",
+                    text: "Ocurrió un error al modificar perfil. Por favor, intente nuevamente.",
+                });
+            }
+
+        });
+
+    </script>
     {% endblock %}

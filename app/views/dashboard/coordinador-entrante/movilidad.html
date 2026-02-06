@@ -1,6 +1,7 @@
 {% extends '/dashboard/plantilla-comun.html'%} {% block content %}
 <script>
-    var movilidadSalienteData = {
+    var movilidadSalienteData = JSON.parse('{{ movilidad_entrante_json | tojson }}');
+    /* var movilidadSalienteData = {
         id: 1231,
         nombre_movilidad: "Intercambio alizan x mexico",
         tipo_movilidad: "intercambio beca",
@@ -22,13 +23,13 @@
                 file_name: "dfffd.pdf",
             },
         ],
-    };
+    }; */
 </script>
 <div class="pcoded-content">
     <!-- Encabezado -->
     <a href="/movilidades_inc" class="btn btn-light" style="background-color: #ffffff; color: #000000;">
-                        <i class="feather icon-arrow-left"></i> VOLVER
-                    </a>
+        <i class="feather icon-arrow-left"></i> VOLVER
+    </a>
     <div class="header text-center">
         <h3>Proceso de Movilidad Académica Entrante</h3>
         <!-- <p class="lead">Detalles de postulación</p> -->
@@ -77,31 +78,13 @@
         }
     }
 
-    // Función para mostrar el estado vacío
-    function mostrarEstadoVacio() {
-        const contenido = document.getElementById("contenido-movilidad");
-        contenido.innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-state-icon">
-                        <i class="bi bi-folder-x"></i>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" fill="currentColor" class="bi bi-folder-x" viewBox="0 0 16 16">
-                            <path d="M.54 3.87.5 3a2 2 0 0 1 2-2h3.672a2 2 0 0 1 1.414.586l.828.828A2 2 0 0 0 9.828 3h3.982a2 2 0 0 1 1.992 2.181L15.546 8H14.54l.265-2.91A1 1 0 0 0 13.81 4H2.19a1 1 0 0 0-.996 1.09l.637 7a1 1 0 0 0 .995.91H9v1H2.826a2 2 0 0 1-1.991-1.819l-.637-7a2 2 0 0 1 .342-1.31zm6.339-1.577A1 1 0 0 0 6.172 2H2.5a1 1 0 0 0-1 .981l.006.139C1.72 3.042 1.95 3 2.19 3h5.396l-.707-.707z"/>
-                            <path d="M11.854 10.146a.5.5 0 0 0-.707.708L12.293 12l-1.146 1.146a.5.5 0 0 0 .707.708L13 12.707l1.146 1.147a.5.5 0 0 0 .708-.708L13.707 12l1.147-1.146a.5.5 0 0 0-.707-.708L13 11.293l-1.146-1.147z"/>
-                        </svg>
-                    </div>
-                    <h3>No estás participando en ningún programa de movilidad estudiantil</h3>
-                    
-                </div>
-            `;
-    }
-
     // Función para cargar los datos en la página
     function cargarmovilidadSalienteData() {
         const contenido = document.getElementById("contenido-movilidad");
 
         // Verificar si el objeto está vacío
         if (objetoVacio(movilidadSalienteData)) {
-            mostrarEstadoVacio();
+            location.redirect("/movilidades_inc");
             return;
         }
 
@@ -131,13 +114,14 @@
                 </div>
 
                 <form id="form_crear_documento" class="form-group" style=" margin-top: 30px;
-    display: flex
-;
-    flex-direction: row;">
+                    display: flex
+                        ;
+                    flex-direction: row;">
                     <div>
                         <label for="documentName">Nombre del Documento</label>
                         <input required="" type="text" name="nombre">
                     </div>
+                    &nbsp;&nbsp;
                     <div>
                         <label class="form-label" for="exampleTextarea">Archivo</label>
                         <input type="file" accept=".pdf,.doc,.docx,.png,.xlsx,.jpg,.jpeg,.img,.pptx" name="file">
@@ -182,7 +166,7 @@
         convocatoriaInfo.innerHTML = `
                 <p><strong>Nombre:</strong> ${movilidadSalienteData.nombre_movilidad
             }</p>
-                <p><strong>Programa Movilidad:</strong> ${movilidadSalienteData.tipo_movilidad
+                <p><strong>Programa Movilidad:</strong> ${movilidadSalienteData.programa_movilidad
             }</p>
                 <p><strong>Estudiante:</strong> ${movilidadSalienteData.nombre_estudiante
             }</p>
@@ -210,27 +194,21 @@
         const tablaDocumentos = document.getElementById("tabla-documentos");
         tablaDocumentos.innerHTML = "";
 
-        movilidadSalienteData.docs_movilidad_json.forEach((doc) => {
+        movilidadSalienteData.docs_estudiante.forEach((doc) => {
             const fila = document.createElement("tr");
             const nombreArchivo = doc.file_name ? doc.file_name : "No cargado";
             const claseEstado = obtenerClaseEstado(doc.estado);
             fila.innerHTML = `
                     <td style="display: none">${doc.file_name}</td>
                     <td> ${doc.nombre} </td>                    
-                    <td>${doc.file_name
-                    ? "<a style='color: #1b8bd1;' href='/api/postulacion/download/" +
-                    movilidadSalienteData.id_postulacion +
-                    "/" +
-                    doc.id_doc_ori +
-                    "?t=" +
-                    Date.now() +
+                    <td>${doc.file_name ? "<a style='color: #1b8bd1;' href='/api/movilidad_entrante/documento/" +
+                    movilidadSalienteData.id + "/" +
+                    doc.file_name + "?t=" + Date.now() +
                     "'>descargar</a><i class='fas fa-download' title='Descargar'>"
                     : "vacio"
                 }&nbsp;&nbsp;&nbsp;&nbsp;
-                    <input id=filePostulacion" + doc.id_doc_ori + " type='file' accept='.pdf,.doc,.docx,.png,.xlsx,.jpg,.jpeg,.img,.pptx' name='file'>
-                        <button class='btn btn-primary' onclick='prepararDocumento(" + doc.id_doc_ori + ")'>Guardar</button>
-                        <button class='btn btn-danger' onclick='prepararDocumento(" + doc.id_doc_ori + ")'>Eliminar</button>              
-                    </td>
+                <button class='btn btn-danger' onclick='eliminarDocumento("${doc.file_name}")'>Eliminar</button>              
+                </td>
                 `;
 
             tablaDocumentos.appendChild(fila);
@@ -238,37 +216,20 @@
     }
 
     // Cargar los datos cuando la página esté lista
-    document.addEventListener("DOMContentLoaded", cargarmovilidadSalienteData);
-</script>
-<script>
-    async function prepararDocumento(id_doc_ori) {
-        // Obtener el input del archivo
-        const inputFile = document.getElementById(`filePostulacion${id_doc_ori}`);
-        const file = inputFile.files[0]; // Obtiene el primer archivo seleccionado
+    cargarmovilidadSalienteData();
+    document.getElementById("form_crear_documento").addEventListener("submit", async function (event) {
+        event.preventDefault(); // Evita el comportamiento predeterminado del formulario
 
-        if (!file) {
-            alert("Por favor, selecciona un archivo.");
-            return;
-        }
+        const formData = new FormData(event.target);
+        formData.append("id_movilidad_entrante", movilidadSalienteData.id)
+        // Llamar a la función para crear el programa académico con el FormData
+        await registrarDocumento(formData);
+        /*   $("#exampleModalCenter").modal("hide"); */
+    });
 
-        // Validar tamaño (máximo 5 MB)
-        const maxSize = 5 * 1024 * 1024; // 5 MB en bytes
-        if (file.size > maxSize) {
-            alert("El archivo excede el tamaño máximo permitido de 5 MB.");
-            inputFile.value = ""; // Limpia el input
-            return;
-        }
-
-        // Crear el FormData
-        const formData = new FormData();
-        formData.append("id_doc_ori", id_doc_ori);
-        formData.append("file", file);
-        subirArchivo(formData);
-    }
-
-    async function subirArchivo(formData) {
+    async function registrarDocumento(formData) {
         try {
-            const response = await fetch("/api/postulacion/subir-archivo", {
+            const response = await fetch("/api/movilidad_entrante/documento", {
                 method: "POST",
                 body: formData,
                 redirect: "follow",
@@ -278,20 +239,17 @@
 
             if (!response.ok) {
                 Swal.fire({
-                    type: "error",
+                    type: "error", // Cambiado de "type" a "icon"
                     title: "Error",
                     text: data.message || "Error al registrar documento",
                 });
                 return; // Importante: salir de la función si hay error
             }
-
             Swal.fire({
-                type: "success",
-                title: "Programa creado",
-                text: data.message || "El documento se ha subido exitosamente.",
+                type: "success", // Cambiado de "type" a "icon"
+                title: "Subido",
+                text: data.message || "El documento se ha creado exitosamente.",
             });
-
-            // Esperar unos segundos antes de recargar
             setTimeout(() => {
                 window.location.reload();
             }, 2000); // 5 segundos
@@ -304,5 +262,56 @@
             });
         }
     }
+    async function eliminarDocumento(filename) {
+      const result = await Swal.fire({
+        title: "¿Estás seguro?",
+        text: "No hay vuelta atrás",
+        type: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#3085d6",
+        cancelButtonColor: "#d33",
+        confirmButtonText: "Sí, eliminar",
+      });
+      if (!result.value) {
+        return;
+      }
+        try {
+            formData = new FormData();
+            formData.append("id_movilidad_entrante", movilidadSalienteData.id);
+            const response = await fetch("/api/movilidad_entrante/documento/"+filename, {
+                method: "DELETE",
+                body: formData,
+                redirect: "follow",
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                Swal.fire({
+                    type: "error",
+                    title: "Error",
+                    text: data.message,
+                });
+                return;
+            }
+            Swal.fire({
+                type: "success", 
+                title: "Eliminado",
+                text:  data.message,
+            });
+            setTimeout(() => {
+                window.location.reload();
+            }, 2000); // 5 segundos
+        } catch (error) {
+            console.error("Error al eliminar documento", error);
+            Swal.fire({
+                type: "error",
+                title: "Error",
+                text: "Ocurrió un error al eliminar el documento. Por favor, intente nuevamente.",
+            });
+        }
+    }
 </script>
+
+
 {% endblock %}

@@ -69,6 +69,15 @@ class EEstadoMovilidad(Enum):
     @classmethod
     def list(cls):
         return [{"value": x.value} for x in cls]
+    
+class EEstadoMovilidadEntrante(Enum):
+    Activa = "activa"
+    Cancelada = "cancelada"
+    Finalizada  = "finalizada"
+
+    @classmethod
+    def list(cls):
+        return [{"value": x.value} for x in cls]
 
 class EEstadoDoc(Enum):
     Vacio = "vacio"

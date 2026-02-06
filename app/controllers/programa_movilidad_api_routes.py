@@ -2,7 +2,7 @@
 import bcrypt
 from fastapi import APIRouter, Cookie, Depends, HTTPException
 from fastapi.responses import JSONResponse
-from app.models.Enumerations import ERol
+from app.models.Enumerations import EModalidad, EMovilidad, ERol
 from app.models.UsuarioModel import Usuario
 from app.models.ProgramaMovilidadModel import ProgramaMovilidad
 from app.services import JWT
@@ -45,16 +45,25 @@ async def getProgramaMovilidad(id: int):
 
 @router.post("/programa_movilidad")
 def createPrograma(
-        nombre: Annotated[str, Form()]):
+        nombre: Annotated[str, Form()],
+        descripcion: Annotated[str, Form()],
+        requisitos: Annotated[str, Form()],
+        id_movilidad: Annotated[int, Form()],
+        id_modalidad: Annotated[int, Form()]):
     try:
         # Crear nuevo usuario
-        nuevo_programa_movilidad = ProgramaMovilidad(nombre=nombre)
-        result = ProgramaMovilidad.create(nuevo_programa_movilidad)
-        if result[0]: 
-            return JSONResponse(status_code=201, content={"message":"creado con exito"}
+        nuevo_programa_movilidad = ProgramaMovilidad(nombre=nombre,
+                                                     descripcion=descripcion,
+                                                     requisitos_generales=requisitos,
+                                                     tipo_movilidad=EMovilidad(id_movilidad),
+                                                     tipo_modalidad=EModalidad(id_modalidad))
+        
+        programa_movilidad_creado = ProgramaMovilidad.create(nuevo_programa_movilidad)
+        if programa_movilidad_creado: 
+            return JSONResponse(status_code=201, content={"message":"creado con exito","programa_movilidad":programa_movilidad_creado.to_dict()}
         )
         else:
-            return JSONResponse(status_code=409, content={'message': result[1]}
+            return JSONResponse(status_code=409, content={'message': "no se creo"}
         )
             
     except Exception as e:

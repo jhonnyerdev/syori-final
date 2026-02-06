@@ -2,6 +2,7 @@
 {% block content %}
 <script>
     const postulacionData = JSON.parse('{{ postulacion_json | tojson }}');
+    const movilidadData = JSON.parse('{{ movilidad_json | tojson }}');
     var docsOriData = JSON.parse('{{ docs_ori_json | tojson }}');
 </script>
 <div class="pcoded-content">
@@ -12,6 +13,9 @@
     </div>
 
     <!-- Contenido dinámico -->
+    <div id="contenido-postulacion">
+        <!-- El contenido se cargará dinámicamente con JavaScript -->
+    </div>
     <div id="contenido-movilidad">
         <!-- El contenido se cargará dinámicamente con JavaScript -->
     </div>
@@ -61,7 +65,7 @@
 
     // Función para mostrar el estado vacío
     function mostrarEstadoVacio() {
-        const contenido = document.getElementById('contenido-movilidad');
+        const contenido = document.getElementById('contenido-postulacion');
         contenido.innerHTML = `
                 <div class="empty-state">
                     <div class="empty-state-icon">
@@ -79,7 +83,7 @@
 
     // Función para cargar los datos en la página
     function cargarpostulacionData() {
-        const contenido = document.getElementById('contenido-movilidad');
+        const contenido = document.getElementById('contenido-postulacion');
 
         // Verificar si el objeto está vacío
         if (objetoVacio(postulacionData)) {
@@ -134,7 +138,7 @@
                                         <th>Observaciones</th>
                                     </tr>
                                 </thead>
-                                <tbody id="tabla-documentos">
+                                <tbody id="tabla-documentos-postulacion">
                                     <!-- Los documentos se cargarán dinámicamente con JavaScript -->
                                 </tbody>
                             </table>
@@ -163,7 +167,7 @@
         estadoPostulacion.textContent = capitalizar(postulacionData.estado_postulacion);
 
         // Tabla de documentos
-        const tablaDocumentos = document.getElementById('tabla-documentos');
+        const tablaDocumentos = document.getElementById('tabla-documentos-postulacion');
         tablaDocumentos.innerHTML = '';
 
         postulacionData.docs_estudiante.forEach(doc => {
@@ -193,7 +197,114 @@
                     ${buscarNombreDocumento(doc.id_doc_ori)}</a> </td>                    
                     <td><span class="badge badge-primary" style="background-color:${color};">${capitalizar(doc.estado)}</span></td>
                     <td>${doc.file_name ? "<a style='color: #1b8bd1;' href='/api/postulacion/download/" + postulacionData.id_postulacion + "/" + doc.id_doc_ori + "?t=" + Date.now() + "'>descargar</a><i class='fas fa-download' title='Descargar'>" : "vacio"}&nbsp;&nbsp;&nbsp;&nbsp;
-                    ${doc.estado.toLowerCase()!="aceptado" ? "<input id=filePostulacion"+doc.id_doc_ori+ " type='file' accept='.pdf,.doc,.docx,.png,.xlsx,.jpg,.jpeg,.img,.pptx' name='file'><button class='btn btn-primary' onclick='prepararDocumento("+doc.id_doc_ori+")'>Guardar</button> ":""}              
+                    ${doc.estado.toLowerCase() != "aceptado" ? "<input id=filePostulacion" + doc.id_doc_ori + " type='file' accept='.pdf,.doc,.docx,.png,.xlsx,.jpg,.jpeg,.img,.pptx' name='file'><button class='btn btn-primary' onclick='prepararDocumento(" + doc.id_doc_ori + ")'>Guardar</button> " : ""}              
+                    </td>
+                    <td>${doc.motivo_rechazo ? doc.motivo_rechazo : '-'}</td>
+                `;
+
+            tablaDocumentos.appendChild(fila);
+        });
+    }
+    function cargarMovilidadData() {
+        const contenido = document.getElementById('contenido-movilidad');
+
+        // Verificar si el objeto está vacío
+        if (objetoVacio(postulacionData)) {
+            mostrarEstadoVacio();
+            return;
+        }
+        if (objetoVacio(movilidadData)) {
+            return;
+        }
+        // Si hay datos, mostrar la información de movilidad
+        contenido.innerHTML = `
+
+                <!-- Tabla de documentos -->
+                <div class="card document-table">
+                    <div class="card-header bg-info text-white" style="background-color:#009dff !important">
+                        <h5 class="mb-0" style="color:white">Proceso de Movilidad</h5>
+                        <p><strong>Estado:</strong>
+                            <span id="estado-movilidad" class="badge bg-warning text-dark status-badge"></span>
+                        </p>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">A continuación se muestran los documentos que debes presentar para completar tu postulación:</p>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th style="display: none"></th>
+                                        <th>Documento Solicitado</th>
+                                        <th>Estado</th>
+                                        <th>Documento Subido</th>
+                                        <th>Observaciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-documentos-movilidad">
+                                    <!-- Los documentos se cargarán dinámicamente con JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+
+        // Estado de la postulación
+        const estadoPostulacion = document.getElementById('estado-movilidad');
+        estadoPostulacion.textContent = capitalizar(movilidadData.estado);
+
+        // Tabla de documentos
+        const tablaDocumentos = document.getElementById('tabla-documentos-movilidad');
+        tablaDocumentos.innerHTML = '';
+
+
+        if (typeof movilidadData.docs_estudiante === 'string') {
+            try {
+                // Paso 1: Reemplazar comillas simples por comillas dobles
+                let jsonString = movilidadData.docs_estudiante.replace(/'/g, '"');
+
+                // Paso 2: Reemplazar None por null (para valores nulos en JSON)
+                jsonString = jsonString.replace(/None/g, 'null');
+
+                // Paso 3: Parsear a array de objetos
+                movilidadData.docs_estudiante = JSON.parse(jsonString);
+            } catch (error) {
+                console.error('Error al parsear docs_estudiante:', error);
+                movilidadData.docs_estudiante = []; // Valor por defecto
+            }
+        }
+
+
+        movilidadData.docs_estudiante.forEach(doc => {
+            const fila = document.createElement('tr');
+            const nombreArchivo = doc.file_name ? doc.file_name : 'No cargado';
+            const claseEstado = obtenerClaseEstado(doc.estado);
+            var color = "";
+            switch (doc.estado.toLowerCase()) {
+                case "vacio":
+                    color = "#8B8B8BFF";
+                    break;
+                case "subido":
+                    color = "#FFAE00FF";
+                    break;
+                case "aceptado":
+                    color = "#00C03AFF";
+                    break;
+                case "rechazado":
+                    color = "#E90C0CFF";
+                    break;
+                default:
+                    color = "lightgray"; // por si hay un estado desconocido
+            }
+            fila.innerHTML = `
+                    <td style="display: none">${doc.id_doc_ori}</td>
+                    <td> ${buscarFileNameDocumento(doc.id_doc_ori) ? "<a style='color: #1b8bd1;' href='/api/doc_ori/movilidad-download/" + doc.id_doc_ori + "'> <i class='fas fa-download' title='Descargar'>" : ""}</i>
+                    ${buscarNombreDocumento(doc.id_doc_ori)}</a> </td>                    
+                    <td><span class="badge badge-primary" style="background-color:${color};">${capitalizar(doc.estado)}</span></td>
+                    <td>${doc.file_name ? "<a style='color: #1b8bd1;' href='/api/movilidad/download/" + postulacionData.id_postulacion + "/" + doc.id_doc_ori + "?t=" + Date.now() + "'>descargar</a><i class='fas fa-download' title='Descargar'>" : "vacio"}&nbsp;&nbsp;&nbsp;&nbsp;
+                    ${doc.estado.toLowerCase() != "aceptado" ? "<input id=fileMovilidad" + doc.id_doc_ori + " type='file' accept='.pdf,.doc,.docx,.png,.xlsx,.jpg,.jpeg,.img,.pptx' name='file'><button class='btn btn-primary' onclick='prepararDocumentoMovilidad(" + doc.id_doc_ori + ")'>Guardar</button> " : ""}              
                     </td>
                     <td>${doc.motivo_rechazo ? doc.motivo_rechazo : '-'}</td>
                 `;
@@ -204,6 +315,7 @@
 
     // Cargar los datos cuando la página esté lista
     document.addEventListener('DOMContentLoaded', cargarpostulacionData);
+    document.addEventListener('DOMContentLoaded', cargarMovilidadData);
 </script>
 <script>
     async function prepararDocumento(id_doc_ori) {
@@ -229,10 +341,10 @@
         const formData = new FormData();
         formData.append("id_doc_ori", id_doc_ori);
         formData.append("file", file);
-        subirArchivo(formData);
+        subirArchivoPostulacion(formData);
     };
 
-    async function subirArchivo(formData) {
+    async function subirArchivoPostulacion(formData) {
         try {
             const response = await fetch("/api/postulacion/subir-archivo", {
                 method: "POST",
@@ -253,7 +365,7 @@
 
             Swal.fire({
                 type: "success",
-                title: "Programa creado",
+                title: "Documento Subido",
                 text: data.message || "El documento se ha subido exitosamente.",
             });
 
@@ -271,6 +383,70 @@
             });
         }
     }
+    async function prepararDocumentoMovilidad(id_doc_ori) {
 
+        // Obtener el input del archivo
+        const inputFile = document.getElementById(`fileMovilidad${id_doc_ori}`);
+        const file = inputFile.files[0]; // Obtiene el primer archivo seleccionado
+
+        if (!file) {
+            alert("Por favor, selecciona un archivo.");
+            return;
+        }
+
+        // Validar tamaño (máximo 5 MB)
+        const maxSize = 5 * 1024 * 1024; // 5 MB en bytes
+        if (file.size > maxSize) {
+            alert("El archivo excede el tamaño máximo permitido de 5 MB.");
+            inputFile.value = ""; // Limpia el input
+            return;
+        }
+
+        // Crear el FormData
+        const formData = new FormData();
+        formData.append("id_doc_ori", id_doc_ori);
+        formData.append("file", file);
+        subirArchivoMovilidad(formData);
+    };
+
+    async function subirArchivoMovilidad(formData) {
+        try {
+            const response = await fetch("/api/movilidad/subir-archivo", {
+                method: "POST",
+                body: formData,
+                redirect: "follow",
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                Swal.fire({
+                    type: "error",
+                    title: "Error",
+                    text: data.message || "Error al registrar documento",
+                });
+                return; // Importante: salir de la función si hay error
+            }
+
+            Swal.fire({
+                type: "success",
+                title: "Documento Subido",
+                text: data.message || "El documento se ha subido exitosamente.",
+            });
+
+            // Esperar unos segundos antes de recargar
+            setTimeout(() => {
+                window.location.reload();
+            }, 1500); 
+
+        } catch (error) {
+            console.error("Error al registrar documento", error);
+            Swal.fire({
+                type: "error",
+                title: "Error",
+                text: "Ocurrió un error al crear el documento. Por favor, intente nuevamente.",
+            });
+        }
+    }
 </script>
 {% endblock %}

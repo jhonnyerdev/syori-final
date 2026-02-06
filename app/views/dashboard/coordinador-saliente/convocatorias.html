@@ -158,16 +158,7 @@
                 </div>
                 <div class="modal-footer">
                   <button type="button" class="btn btn-secondary has-ripple" data-dismiss="modal">
-                    Cancelar<span class="ripple ripple-animate" style="
-                      height: 75.375px;
-                      width: 75.375px;
-                      animation-duration: 0.7s;
-                      animation-timing-function: linear;
-                      background: rgb(255, 255, 255);
-                      opacity: 0.4;
-                      top: -24.9375px;
-                      left: -17.9844px;
-                    "></span>
+                    Cancelar<span class="ripple ripple-animate"></span>
                   </button>
                   <button type="submit" class="btn btn-primary">Consultar</button>
                 </div>
@@ -252,10 +243,10 @@
                             </div>
                         </div>
                         <div class="card-footer">
-                            <button class="btn btn-warning btn-sm btn-action" onclick="editarConvocatoria(${convocatoria.id})">
+                            <!-- <button class="btn btn-warning btn-sm btn-action" onclick="editarConvocatoria(${convocatoria.id})"> 
                                 <i class="bi bi-pencil"></i> Editar
-                            </button>
-                            <button class="btn btn-danger btn-sm" onclick="eliminarConvocatoria(${convocatoria.id})">
+                            </button> -->
+                            <button class="btn btn-danger btn-sm" onclick="finalizarConvocatoria(${convocatoria.id})">
                                 <i class="bi bi-trash"></i> Finalizar
                             </button>
                             <button class="btn btn-primary btn-sm btn-action" onclick="abrirPostulaciones(${convocatoria.id})">
@@ -276,7 +267,7 @@
           .addEventListener("submit", async function (event) {
             event.preventDefault(); // Evita el comportamiento predeterminado del formulario
 
-            
+
             var programaType = document.getElementById('c_selectPrograma').value;
 
             var programa = programasMovilidadData.find(ca => ca.id === parseInt(programaType, 10));
@@ -309,18 +300,19 @@
                 //movilidad.categorias.push(nuevaCategoria);
                 //renderDocumentStructure();
                 //document.getElementById('categoriaName').value = '';
-
+                $("#modalConvocatoria").modal("hide");
                 Swal.fire({
-                  icon: "success",
+                  type: "success",
                   title: "Convocatoria creada",
                   text: data.message,
                 });
-                const modal = new bootstrap.Modal(document.getElementById('modalConvocatoria'));
-                modal.hide();
+                
               } catch (error) {
                 console.error("Error al crear categoria:", error);
+                $("#modalConvocatoria").modal("hide");
+                $("#modalConvocatoria").hide();
                 Swal.fire({
-                  icon: "error",
+                  type: "error",
                   title: "Error",
                   text: "Ocurrió un error al crear el categoria. Por favor, intente nuevamente.",
                 });
@@ -390,12 +382,39 @@
         }
 
         // Función para eliminar una convocatoria
-        function eliminarConvocatoria(id) {
-          if (confirm('¿Estás seguro de que deseas eliminar esta convocatoria?')) {
-            convocatorias = convocatorias.filter(c => c.id !== id);
-            generarCards();
+        async function finalizarConvocatoria(id) {
+          if (confirm('¿Estás seguro de que deseas finalizar esta convocatoria?')) {
+            try {
+              const response = await fetch("/api/convocatoria/"+id, {
+                method: "DELETE",
+                redirect: "follow",
+              });
+              const data = await response.json();
+              if (!response.ok) {
+                alert(data.message);
+                return; // Importante: salir de la función si hay error
+              }
+              Swal.fire({
+                type: "success",
+                title: "Convocatoria Finalizada",
+                text: data.message,
+              });
+              //convocatorias = convocatorias.filter(c => c.id !== id);
+              generarCards();
+            } catch (error) {
+              console.error("Error al finalizar convocatoria:", error);
+              Swal.fire({
+                type: "error",
+                type: "error",
+                title: "Error",
+                text: "Ocurrió un error al finalizar convocatoria" + error,
+              });
+
+            }
+
           }
         }
+
 
         // Función para guardar cambios (crear o actualizar)
         function guardarConvocatoria() {
@@ -479,9 +498,9 @@
 
 
         //--------------------------------------------------------------------------//
-      function abrirPostulaciones(id){
-      window.location.href =`/postulaciones?c=${id}`;
-      };
+        function abrirPostulaciones(id) {
+          window.location.href = `/postulaciones?c=${id}`;
+        };
       </script>
     </div>
   </div>

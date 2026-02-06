@@ -105,8 +105,5 @@ class ProgramaAcademico(BaseModel):
     
     @field_validator('nombre')
     def validar_nombres(cls, n: str):
-        # Permitimos letras, espacios, comas y letras con tildes (á, é, í, ó, ú)
-        if not re.match(r'^[a-zA-ZáéíóúÁÉÍÓÚ\s,]+$', n):
-            raise ValueError('Los nombres solo pueden contener letras, comas, espacios y tildes.')
         return n.lower()
 

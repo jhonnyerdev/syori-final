@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from typing import Annotated, Callable
 from typing import Annotated
+from app.models.Enumerations import ERol, EUEstado
 import datetime
 router = APIRouter(tags=["Auth"])
 #---------------------------- USUARIO API ENDPOINTS --------------------------------#
@@ -26,29 +27,29 @@ def iniciar_sesion(
 ):
     try:
         usuario = Usuario.obtener_por_email(email)
-        print(1)
         if usuario:
-            response = usuario.iniciarSesion(password)
-            print(2)
-            if response:
-                print(3)
-                token = TokenManager.generar_token(id=usuario.id,rol=usuario.rol)
-                res = JSONResponse(
-                    status_code=200,
-                    content={"message": "successful", "user": usuario.to_dict()}
-                )
-                # Agregamos el token como cookie segura
-                res.set_cookie(
-                    key="access_token",
-                    value=token,
-                    httponly=True,       # Protege contra JS (XSS)
-                    secure=False,         # Solo se envía por HTTPS
-                    samesite="Lax",      # Protección CSRF (ajústalo si usas cross-site)
-                    max_age=604800,        # Opcional: tiempo de expiración (en segundos)
-                    path="/"
-                )
-                return res
-        return JSONResponse(status_code=404, content={"message":"Credenciales Incorrectas"})
+            if usuario.estado == EUEstado.Habilitado:
+                response = usuario.iniciarSesion(password)
+                if response:
+                    token = TokenManager.generar_token(id=usuario.id,rol=usuario.rol)
+                    res = JSONResponse(
+                        status_code=200,
+                        content={"message": "successful", "user": usuario.to_dict()}
+                    )
+                    # Agregamos el token como cookie segura
+                    res.set_cookie(
+                        key="access_token",
+                        value=token,
+                        httponly=True,       # Protege contra JS (XSS)
+                        secure=False,         # Solo se envía por HTTPS
+                        samesite="Lax",      # Protección CSRF (ajústalo si usas cross-site)
+                        max_age=604800,        # Opcional: tiempo de expiración (en segundos)
+                        path="/"
+                    )
+                    return res
+            return JSONResponse(status_code=404, content={"message":"Credenciales Incorrectas"})
+        return JSONResponse(status_code=404, content={"message":"Estas inhabilitado"})
+
 
     except Exception as e:
         return JSONResponse(status_code=500, content={'success': False, 'message': str(e)})
