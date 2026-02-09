@@ -5,11 +5,9 @@ import psycopg2
 import psycopg2.extras
 from datetime import date
 from typing import List
-
-from app.models.Enumerations import EEstadoConvocatoria, EEstadoPostulacion
+from app.models.Enumerations import EEstadoPostulacion
 from app.models.EstudianteModel import Estudiante
 from app.models.MovilidadModel import Movilidad
-from app.models.ProgramaMovilidadModel import ProgramaMovilidad
 from app.models.DocEstudianteModel import Doc_estudiante
 from app.services import PostgresqlConexion
 

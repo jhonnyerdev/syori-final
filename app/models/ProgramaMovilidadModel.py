@@ -1,6 +1,6 @@
 import re
 from pydantic import BaseModel, field_validator
-from typing import Optional, List, Union
+from typing import Optional, List
 import psycopg2.extras
 from app.models.Enumerations import EMovilidad, EModalidad
 from app.services import PostgresqlConexion

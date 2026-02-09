@@ -1,7 +1,7 @@
 import re
 from fastapi import HTTPException
-from pydantic import BaseModel, EmailStr, field_validator
-from typing import Optional, List, Union
+from pydantic import BaseModel,  field_validator
+from typing import Optional, List
 import psycopg2.extras
 from app.models.Enumerations import EMovilidad
 from app.services import  PostgresqlConexion
@@ -11,7 +11,6 @@ class Categoria_doc(BaseModel):
     nombre: str
     nombre_path:str
     tipo_movilidad: EMovilidad
-
 
     @staticmethod
     def obtener_por_id(id: str) -> Optional["Categoria_doc"]:

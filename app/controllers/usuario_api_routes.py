@@ -1,25 +1,20 @@
-# app/administrativo/routes/operativo_api_routes.py
-import bcrypt
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Path, Query
+# app/controllers/usuario_api_routes.py
+from fastapi import APIRouter, Cookie, Query
 from fastapi.responses import JSONResponse
 from app.models.Email import Email
 from app.models.Enumerations import ERol, ESede, EUEstado
 from app.models.EstudianteModel import Estudiante
 from app.models.ProgramaAcademicoModel import ProgramaAcademico
 from app.models.UsuarioModel import Usuario
-from app.services import JWT
-from app.services.Bcrypt_password import generarPasswordRandom, verificarPassword
+from app.services.Bcrypt_password import generarPasswordRandom
 from app.services.JWT import TokenManager
-from app.services.PostgresqlConexion import Postgresql
-from fastapi import APIRouter, Request, Response, Form, Depends, status
+from fastapi import APIRouter, Form
 from fastapi.responses import JSONResponse
-from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel
 from typing import Annotated, Optional
 from typing import Annotated
-import datetime
+#-------------------------------------------------------------------------------------------------------------#  
 router = APIRouter(tags=["Gestión Usuarios"])
-#---------------------------- USUARIO API ENDPOINTS --------------------------------#
+#-------------------------------------------------------------------------------------------------------------#  
 @router.get("/usuario")
 async def getUsuarios(access_token: str = Cookie(None),
                     cantidad: int = Query(10, description="Cantidad de usuarios por página", ge=1, le=100),
@@ -31,13 +26,12 @@ async def getUsuarios(access_token: str = Cookie(None),
     try:
         usuarios = Usuario.obtener_todos(cantidad=cantidad,pagina=pagina)
         if usuarios:
-            #print(usuarios)
             return JSONResponse(status_code=200, content={"registrados":usuarios[0],"pagina":pagina,"usuarios": usuarios[1]})
         else:
             return JSONResponse(status_code=200, content={"registrados":usuarios[0],"pagina":pagina,"usuarios":[]})
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
-
+#-------------------------------------------------------------------------------------------------------------#  
 @router.get("/usuario/{id}")
 async def getUsuario(id: int):
     try:
@@ -48,7 +42,7 @@ async def getUsuario(id: int):
             return JSONResponse(status_code=404, content={"message":"Usuario no encontrado"})
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
-
+#-------------------------------------------------------------------------------------------------------------#  
 @router.post("/usuario")
 async def create_usuario(
         email: Annotated[str, Form()],
@@ -73,12 +67,10 @@ async def create_usuario(
     except Exception as e:
         print(e)
         return JSONResponse(status_code=500, content={'message': str(e)})
-
+#-------------------------------------------------------------------------------------------------------------#  
 @router.delete("/usuario/{id}")
 async def deleteUsuario(id: int):
     try:
-            #sesion = TokenManager.validar_sesion_token(access_token,["admin"])
-    #if not sesion[0]:  return JSONResponse(status_code=401, content={"message": sesion[1]})
         usuario = Usuario.obtener_por_id(id)
         if usuario:
             if usuario.delete():
@@ -89,7 +81,7 @@ async def deleteUsuario(id: int):
             return JSONResponse(status_code=404, content={"message":"Usuario no encontrado"})
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
-
+#-------------------------------------------------------------------------------------------------------------#  
 @router.post("/usuario/cambiarPassword")
 async def modificar_password(
         password_anterior: Annotated[str, Form()],
@@ -108,8 +100,7 @@ async def modificar_password(
         )
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
-
-
+#-------------------------------------------------------------------------------------------------------------#  
 @router.post("/usuario/cambiarEstado")
 async def modificar_password(
         id_usuario: Annotated[str, Form()],
@@ -127,8 +118,7 @@ async def modificar_password(
         )
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
-
-
+#-------------------------------------------------------------------------------------------------------------#  
 @router.post("/estudiante")
 async def crear_estudiante(
         identificacion:Annotated[str, Form()],
@@ -156,12 +146,7 @@ async def crear_estudiante(
     except Exception as e:
         print(e)
         return JSONResponse(status_code=500, content={"message": "Error interno del servidor"})
-
-
-
-
-
-
+#-------------------------------------------------------------------------------------------------------------#  
 @router.get("/estudiante")
 async def consultar_estudiantes(access_token: str = Cookie(None),
                     cantidad: int = Query(10, description="Cantidad de usuarios por página", ge=1, le=100),
@@ -178,7 +163,7 @@ async def consultar_estudiantes(access_token: str = Cookie(None),
             return JSONResponse(status_code=200, content={"registrados":estudiantes[0],"pagina":pagina,"usuarios":[]})
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
-    
+#-------------------------------------------------------------------------------------------------------------#  
 @router.delete("/estudiante/{identificacion}")
 async def eliminar_estudiante(identificacion: int,access_token: str = Cookie(None)):
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Coor_outgoing])
@@ -194,7 +179,7 @@ async def eliminar_estudiante(identificacion: int,access_token: str = Cookie(Non
             return JSONResponse(status_code=404, content={"message":"Estudiante no encontrado"})
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
-    
+#-------------------------------------------------------------------------------------------------------------#   
 @router.post("/estudiante/actualizar_perfil")
 async def actualizar_estudiante(
         nombres: Annotated[str, Form()],
@@ -207,9 +192,7 @@ async def actualizar_estudiante(
         access_token: str = Cookie(None)):
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Estudiante])
     if not sesion[0]:  return JSONResponse(status_code=401, content={"message": sesion[1]})
-    
     try:
-        
         # Obtener el estudiante existente por identificación
         estudiante_existente = Estudiante.obtener_estudiante_por_ide(sesion[1].get("id"))
         
@@ -218,14 +201,12 @@ async def actualizar_estudiante(
                 status_code=404, 
                 content={"message": "Estudiante no encontrado"}
             )
-
         # Actualizar solo los campos permitidos (identificación y email NO se modifican)
         estudiante_existente.nombres = nombres
         estudiante_existente.apellidos = apellidos
         estudiante_existente.direccion = direccion
         estudiante_existente.celular = celular
         estudiante_existente.celular_emergencia = celular_emergencia
-        
         # Manejar la sede si se proporciona
         if sede:
             try:
@@ -235,7 +216,6 @@ async def actualizar_estudiante(
                     status_code=400, 
                     content={"message": f"Sede inválida. Opciones válidas: {[e.value for e in ESede]}"}
                 )
-        
         # Manejar el programa académico si se proporciona
         if id_programa_academico:
             programa = ProgramaAcademico.obtener_por_id(id_programa_academico)
@@ -245,7 +225,6 @@ async def actualizar_estudiante(
                     content={"message": "Programa académico no encontrado"}
                 )
             estudiante_existente.programa_academico = programa
-
         # Validar los datos antes de actualizar
         try:
             # Ejecutar validadores de Pydantic manualmente
@@ -256,10 +235,8 @@ async def actualizar_estudiante(
                 status_code=400, 
                 content={"message": str(ve)}
             )
-
         # Actualizar el estudiante en la base de datos
         resultado = Estudiante.actualizar(estudiante_existente)
-        
         if resultado:
             return JSONResponse(
                 status_code=200, 
@@ -271,14 +248,11 @@ async def actualizar_estudiante(
         else:
             return JSONResponse(
                 status_code=500, 
-                content={"message": "Error al actualizar el estudiante"}
-            )
-
+                content={"message": "Error al actualizar el estudiante"})
     except ValueError as ve:
         return JSONResponse(status_code=400, content={"message": str(ve)})
     except Exception as e:
         print(f"Error al actualizar estudiante: {e}")
         return JSONResponse(
             status_code=500, 
-            content={"message": "Error interno del servidor"}
-        )
+            content={"message": "Error interno del servidor"})

@@ -245,9 +245,6 @@ class Convocatoria(BaseModel):
             "programa_movilidad": self.programa_movilidad.nombre
         }
     
-    
-
-
     @field_validator('nombre')
     def validar_nombre(cls, nombre: str):
         return nombre.lower()

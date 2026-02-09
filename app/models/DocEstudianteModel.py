@@ -1,6 +1,5 @@
 from pydantic import BaseModel
 from typing import Optional
-
 from app.models.DocOriModel import Doc_ori
 from app.models.Enumerations import EEstadoDoc
 
@@ -18,7 +17,6 @@ class Doc_estudiante(BaseModel):
             "motivo_rechazo": self.motivo_rechazo
             }
     
-
 class Doc_estudiante_incoming(BaseModel):
     nombre: str
     file_name: str

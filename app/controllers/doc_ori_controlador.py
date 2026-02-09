@@ -1,34 +1,23 @@
-# documentacion_ori_api_routes.py
+# app/controllers/doc_ori_controlador.py
 import json
 import re
-import bcrypt
-from fastapi import APIRouter, Cookie, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Cookie, File, UploadFile
 from fastapi.responses import JSONResponse
 from app.models import Categoria_doc
 from app.models.Enumerations import EMovilidad, ERol
 from app.models.MovilidadModel import Movilidad
 from app.models.PostulacionModel import Postulacion
-from app.models.UsuarioModel import Usuario
-from app.models.ProgramaMovilidadModel import ProgramaMovilidad
 from app.models.DocOriModel import Doc_ori
 from app.models.Categoria_doc import Categoria_doc
-from app.services import JWT
-from app.services.Bcrypt_password import verificarPassword
 from app.services.JWT import TokenManager
-from app.services.PostgresqlConexion import Postgresql
-from fastapi import APIRouter, Request, Response, Form, Depends, status
+from fastapi import APIRouter, Form
 from fastapi.responses import JSONResponse
-from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel
-from typing import Annotated, Optional
 from typing import Annotated
-import datetime
-import aiofiles
 from unidecode import unidecode
 from app.services.file_system import *
-
+#-------------------------------------------------------------------------------------------------------------#
 router = APIRouter(tags=["Documentación ORI"])
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/doc_ori")
 async def obtener_todos(access_token: str = Cookie(None),):
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador])
@@ -41,7 +30,7 @@ async def obtener_todos(access_token: str = Cookie(None),):
             return JSONResponse(status_code=200, content={"documentos":[]})
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
-    
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/doc_ori_select_outgoing")
 async def obtener_todos(access_token: str = Cookie(None),):
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador])
@@ -54,9 +43,7 @@ async def obtener_todos(access_token: str = Cookie(None),):
             return JSONResponse(status_code=200, content={"documentos":[]})
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
-
-
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/doc_ori/{id}")
 async def obtener_por_id(id: int):
     try:
@@ -67,7 +54,7 @@ async def obtener_por_id(id: int):
             return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/doc_ori/download/{id}")
 async def descargar_archivo(id: int,access_token: str = Cookie(None)):
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador])
@@ -76,17 +63,14 @@ async def descargar_archivo(id: int,access_token: str = Cookie(None)):
         documento = Doc_ori.obtener_por_id(id)
         if documento:
             if documento.file_name:
-
                 subRuta =  f"documentos-ori/{documento.categoria.tipo_movilidad.name}/{documento.categoria.nombre_path}"
                 return get_file(subRuta,documento.file_name,formatear_nombre_archivo(documento.nombre), download=True)
             return JSONResponse(status_code=404, content={"message":"Este documento no es descargable no tiene plantilla"})
         else:
             return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
     except Exception as e:
-        print(e)
         return JSONResponse(status_code=500, content={'message': str(e)})
-
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/doc_ori/postulacion-download/{id}")
 async def descargar_archivo(id: int,access_token: str = Cookie(None)):
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Estudiante,ERol.Coor_outgoing,ERol.Director])
@@ -106,16 +90,14 @@ async def descargar_archivo(id: int,access_token: str = Cookie(None)):
         documento = Doc_ori.obtener_por_id(id)
         if documento:
             if documento.file_name:
-
                 subRuta =  f"documentos-ori/{documento.categoria.tipo_movilidad.name}/{documento.categoria.nombre_path}"
                 return get_file(subRuta,documento.file_name,formatear_nombre_archivo(documento.nombre), download=True)
             return JSONResponse(status_code=404, content={"message":"Este documento no es descargable no tiene plantilla"})
         else:
             return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
     except Exception as e:
-        print(e)
         return JSONResponse(status_code=500, content={'message': str(e)})
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/doc_ori/movilidad-download/{id}")
 async def descargar_archivo(id: int,access_token: str = Cookie(None)):
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Estudiante,ERol.Coor_outgoing,ERol.Director])
@@ -126,14 +108,12 @@ async def descargar_archivo(id: int,access_token: str = Cookie(None)):
             postulacion = Postulacion.obtener_por_identificacion_usuario(sesion[1].get("id"))
             if not postulacion:
                 return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
-            
             movilidad =  Movilidad.obtener_por_postulacion(id_postulacion=postulacion["id_postulacion"])
             if not movilidad:
                 return JSONResponse(status_code=409,content={"message": "No hay movilidad"})
             s_json = (
             movilidad.c.replace("'", '"').replace("None", "null"))
             docs = json.loads(s_json)    
-    
             for doc in docs:
                 if (doc["id_doc_ori"] == id):
                     encontrado = True
@@ -143,17 +123,14 @@ async def descargar_archivo(id: int,access_token: str = Cookie(None)):
         documento = Doc_ori.obtener_por_id(id)
         if documento:
             if documento.file_name:
-
                 subRuta =  f"documentos-ori/{documento.categoria.tipo_movilidad.name}/{documento.categoria.nombre_path}"
                 return get_file(subRuta,documento.file_name,formatear_nombre_archivo(documento.nombre), download=True)
             return JSONResponse(status_code=404, content={"message":"Este documento no es descargable no tiene plantilla"})
         else:
             return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
     except Exception as e:
-        print(e)
         return JSONResponse(status_code=500, content={'message': str(e)})
-
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.post("/doc_ori")
 async def create(nombre: Annotated[str, Form()],
                         descripcion: str = Form(""),   
@@ -161,8 +138,6 @@ async def create(nombre: Annotated[str, Form()],
                         file: UploadFile = File(None),
                         access_token: str = Cookie(None),
                         ):
-    
-    
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,])
     if not sesion[0]:  return JSONResponse(status_code=401, content={"message": sesion[1]})
     try:
@@ -181,9 +156,7 @@ async def create(nombre: Annotated[str, Form()],
                                            descripcion= descripcion,
                                            file_name= file_name,
                                            categoria=categoria)
-        print(4)
         documento_creado = Doc_ori.create(nuevo_documento)
-        #result = [True,True]
         if documento_creado: 
             return JSONResponse(status_code=201, content={"message":"Archivo subido correctamente", "documento": documento_creado.to_dict()})
         else:
@@ -200,7 +173,7 @@ async def create(nombre: Annotated[str, Form()],
             status_code=500, 
             content={"message": "Error interno del servidor"}
         )
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.delete("/doc_ori/{id}")
 async def eliminar_documento_ori(id: int):
         documento = Doc_ori.obtener_por_id(id)
@@ -213,14 +186,12 @@ async def eliminar_documento_ori(id: int):
             return {"error": f"Archivo '{documento.file_name}' no encontrado"}
         else:
             return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.put("/replace/{old_filename}")
 async def replace_file_endpoint(old_filename: str, new_file: UploadFile = File(...)):
     ruta = await replace_file(old_filename, new_file)
     return {"message": f"Archivo '{old_filename}' reemplazado", "path": ruta}
-
-
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/doc_ori/view/{id}")
 async def descargar_archivo(id: int):
     try:
@@ -233,9 +204,7 @@ async def descargar_archivo(id: int):
     except Exception as e:
         print(e)
         return JSONResponse(status_code=500, content={'message': str(e)})
-
-#------------------------------- --------------------------------#
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/categoria_doc")
 async def obtener_todas_categorias(access_token: str = Cookie(None),):
     #sesion = TokenManager.validar_sesion_token(access_token,["admin"])
@@ -248,6 +217,7 @@ async def obtener_todas_categorias(access_token: str = Cookie(None),):
             return JSONResponse(status_code=200, content={"categorias":[]})
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
+#-------------------------------------------------------------------------------------------------------------#
 @router.post("/categoria_doc")
 def crear_categoria_doc(nombre: Annotated[str, Form()],
                         id_tipo_movilidad: Annotated[int, Form()]):
@@ -256,13 +226,9 @@ def crear_categoria_doc(nombre: Annotated[str, Form()],
         if not nombre or nombre.strip() == "":
             return JSONResponse(
                 status_code=400, 
-                content={"message": "El nombre del programa académico es requerido"}
-            )
-        
-        # Crear nuevo programa académico
+                content={"message": "El nombre del programa académico es requerido"})
         nuevo_programa_academico = Categoria_doc(nombre=nombre,nombre_path = generarNombreFolder(), tipo_movilidad= EMovilidad(id_tipo_movilidad))
         programa_creado = Categoria_doc.create(nuevo_programa_academico)
-        
         return JSONResponse(
             status_code=201, 
             content={
@@ -270,24 +236,17 @@ def crear_categoria_doc(nombre: Annotated[str, Form()],
                 "programa_academico": programa_creado.to_dict()
             }
         )
-            
     except ValueError as ve:
-        # Manejar errores de negocio (como duplicados)
         return JSONResponse(
             status_code=409, 
-            content={"message": str(ve)}
-        )
+            content={"message": str(ve)})
     except Exception as e:
-        # Manejar errores inesperados
         return JSONResponse(
             status_code=500, 
-            content={"message": "Error interno del servidor"+str(e)}
-        )
-
+            content={"message": "Error interno del servidor"+str(e)})
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/categoria_doc/outgoing")
 async def obtener_categorias_outgoing(access_token: str = Cookie(None),):
-    #sesion = TokenManager.validar_sesion_token(access_token,["admin"])
-    #if not sesion[0]:  return JSONResponse(status_code=401, content={"message": sesion[1]})
     try:
         categorias = Categoria_doc.obtener_todos(EMovilidad.Outgoing)
         if categorias:
@@ -299,8 +258,6 @@ async def obtener_categorias_outgoing(access_token: str = Cookie(None),):
     
 @router.get("/categoria_doc/incoming")
 async def obtener_categorias_incoming(access_token: str = Cookie(None),):
-    #sesion = TokenManager.validar_sesion_token(access_token,["admin"])
-    #if not sesion[0]:  return JSONResponse(status_code=401, content={"message": sesion[1]})
     try:
         categorias = Categoria_doc.obtener_todos(EMovilidad.Incoming)
         if categorias:
@@ -309,8 +266,7 @@ async def obtener_categorias_incoming(access_token: str = Cookie(None),):
             return JSONResponse(status_code=200, content={"categorias":[]})
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})    
-    
-
+#-------------------------------------------------------------------------------------------------------------#
 def formatear_nombre_archivo(nombre: str) -> str:
     """
     Convierte un texto a un formato seguro para nombres de archivo:

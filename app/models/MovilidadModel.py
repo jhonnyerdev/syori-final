@@ -1,14 +1,11 @@
 import json
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel
 from typing import Optional
 import psycopg2
 import psycopg2.extras
 from datetime import date
 from typing import List
-
-from app.models.Enumerations import EEstadoConvocatoria, EEstadoMovilidad, EEstadoPostulacion
-from app.models.EstudianteModel import Estudiante
-from app.models.ProgramaMovilidadModel import ProgramaMovilidad
+from app.models.Enumerations import EEstadoMovilidad
 from app.models.DocEstudianteModel import Doc_estudiante
 from app.services import PostgresqlConexion
 

@@ -1,32 +1,21 @@
-# app/administrativo/routes/operativo_api_routes.py
-import bcrypt
-from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Query, UploadFile
+# app/controllers/movilidad_entrante_controlador.py
+from fastapi import APIRouter, Cookie,File, UploadFile
 from fastapi.responses import JSONResponse
-from app.models.ConvocatoriaModel import Convocatoria
-from app.models.DocOriModel import Doc_ori
-from app.models.EstudianteModel import Estudiante
 from app.models.MovilidadEntranteModel import MovilidadEntrante
-from app.models.PostulacionModel import Movilidad, Postulacion
 from app.models.ProgramaMovilidadModel import ProgramaMovilidad
-from app.models.UsuarioModel import Usuario
-from app.models.DocEstudianteModel import Doc_estudiante, Doc_estudiante_incoming
-from app.models.ProgramaAcademicoModel import ProgramaAcademico
-from app.services import JWT
+from app.models.DocEstudianteModel import Doc_estudiante_incoming
 from app.services import file_system
-from app.services.Bcrypt_password import verificarPassword
 from app.services.JWT import TokenManager
-from app.services.PostgresqlConexion import Postgresql
-from fastapi import APIRouter, Request, Response, Form, Depends, status
+from fastapi import APIRouter,  Form
 from fastapi.responses import JSONResponse
-from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel
-from typing import Annotated, List
-from app.models.Enumerations import EEstadoConvocatoria, EEstadoDoc, EEstadoMovilidadEntrante, EEstadoPostulacion, ERol
+from typing import Annotated
+from app.models.Enumerations import EEstadoMovilidadEntrante, ERol
 from typing import Annotated
 from datetime import datetime
 from app.services.file_system import *
+#-------------------------------------------------------------------------------------------------------------#
 router = APIRouter(tags=["Movilidades Entrantes"])
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/movilidad_entrante")
 async def consultar_movilidades(access_token: str = Cookie(None)):
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Coor_incoming,ERol.Director])
@@ -37,10 +26,8 @@ async def consultar_movilidades(access_token: str = Cookie(None)):
             return JSONResponse(status_code=200, content={"movilidades": movilidades})
         return JSONResponse(status_code=200, content={"movilidades":[]})
     except Exception as e:
-        print(e)
         return JSONResponse(status_code=500, content={'message': "Error interno del servidor"})
-
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.post("/movilidad_entrante")
 def registrar_movilidad_entrante(
         nombre_movilidad: Annotated[str, Form()],
@@ -49,8 +36,6 @@ def registrar_movilidad_entrante(
         pais_origen: Annotated[str, Form()],
         id_programa_movilidad: Annotated[str, Form()],
         access_token: str = Cookie(None)):
-
-
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Coor_incoming])
     if not sesion[0]:  return JSONResponse(status_code=401, content={"message": sesion[1]})
     try:
@@ -69,18 +54,16 @@ def registrar_movilidad_entrante(
                 status_code=201,content={"message": "Movilidad entrante creada con éxito"}
             )  
     except ValueError as ve:
-        print(ve)
         return JSONResponse(
             status_code=409, 
             content={"message": str(ve)}
         )
     except Exception as e:
-        print(e)
         return JSONResponse(
             status_code=500, 
             content={"message": "Error interno del servidor"}
         )
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.post("/movilidad_entrante/documento")
 async def subir_documento(    
                 id_movilidad_entrante: int = Form(),
@@ -107,7 +90,6 @@ async def subir_documento(
         if not file_name:
             return JSONResponse(status_code=409,content={"message": "documento no creado"})
         nuevo_documento = Doc_estudiante_incoming(nombre=nombre,file_name=file_name)
-        
         documento_actualizado = movilidad_entrante.agregarDocumento(documento = nuevo_documento)
         if documento_actualizado: 
             return JSONResponse(status_code=201, content={"message":"Archivo subido correctamente"})
@@ -126,7 +108,7 @@ async def subir_documento(
             status_code=500, 
             content={"message": "Error interno del servidor"}
         ) 
-    
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/movilidad_entrante/documento/{id_movilidad_entrante}/{filename}")
 async def descargar_documento(id_movilidad_entrante: int,
                             filename: str,
@@ -148,9 +130,8 @@ async def descargar_documento(id_movilidad_entrante: int,
         else:
             return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
     except Exception as e:
-        print(e)
         return JSONResponse(status_code=500, content={'message': str(e)})
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.delete("/movilidad_entrante/documento/{filename}")
 async def eliminar_documento(filename: str,
                                   id_movilidad_entrante: int = Form(),
@@ -177,7 +158,7 @@ async def eliminar_documento(filename: str,
             return JSONResponse(status_code=404, content={"message":"Documento no encontrado"})
     except Exception as e:
         return JSONResponse(status_code=500, content={'message': str(e)})
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.post("/movilidad_entrante/estado")
 async def cambiar_estado_movilidad(
                                     id_movilidad: int = Form(),
@@ -192,7 +173,6 @@ async def cambiar_estado_movilidad(
         if (accion == 1):
             pass
             movilidad.finalizar_movilidad()
-    
         elif (accion == 2):
             pass
             movilidad.cancelar_movilidad()
@@ -200,5 +180,4 @@ async def cambiar_estado_movilidad(
             return JSONResponse(status_code=409,content={"message": "Acción no valida"})
         return JSONResponse(status_code=201,content={"message": "Movilidad actualizada con éxito"})
     except Exception as e:
-        print(e)
         return JSONResponse(status_code=500, content={'message': str(e)})

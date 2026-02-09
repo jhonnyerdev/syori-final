@@ -1,6 +1,5 @@
-# app/administrativo/routes/operativo_api_routes.py
-import bcrypt
-from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Query, UploadFile
+# app/controllers/postulacion_controlador.py
+from fastapi import APIRouter, Cookie, File, Query, UploadFile
 from fastapi.responses import JSONResponse
 from app.models.Email import *
 from app.models.ConvocatoriaModel import Convocatoria
@@ -8,25 +7,16 @@ from app.models.DocOriModel import Doc_ori
 from app.models.EstudianteModel import Estudiante
 from app.models.MovilidadModel import Movilidad
 from app.models.PostulacionModel import Postulacion
-from app.models.ProgramaMovilidadModel import ProgramaMovilidad
-from app.models.UsuarioModel import Usuario
 from app.models.DocEstudianteModel import Doc_estudiante
-from app.models.ProgramaAcademicoModel import ProgramaAcademico
-from app.services import JWT
-from app.services.Bcrypt_password import verificarPassword
 from app.services.JWT import TokenManager
-from app.services.PostgresqlConexion import Postgresql
-from fastapi import APIRouter, Request, Response, Form, Depends, status
+from fastapi import APIRouter,  Form
 from fastapi.responses import JSONResponse
-from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel
-from typing import Annotated, List
-from app.models.Enumerations import EEstadoConvocatoria, EEstadoDoc, EEstadoMovilidad, EEstadoPostulacion, ERol
-from typing import Annotated
+from app.models.Enumerations import EEstadoDoc, EEstadoMovilidad, EEstadoPostulacion, ERol
 from datetime import datetime
 from app.services.file_system import *
+#-------------------------------------------------------------------------------------------------------------#
 router = APIRouter(tags=["Postulaciones"])
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/postulacion")
 async def consultar_postulaciones(access_token: str = Cookie(None),
                                   id_convocatoria: int = Query()):
@@ -37,11 +27,10 @@ async def consultar_postulaciones(access_token: str = Cookie(None),
         if postulaciones:
             return JSONResponse(status_code=200, content={"postulaciones": postulaciones})
         return JSONResponse(status_code=200, content={"postulaciones":[]})
-    
     except Exception as e:
         print(e)
         return JSONResponse(status_code=500, content={'message': "Error interno del servidor"})
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.post("/postulacion")
 def postular_estudiante(
     id_convocatoria : int = Form(...),
@@ -52,7 +41,6 @@ def postular_estudiante(
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Administrador,ERol.Coor_outgoing])
     if not sesion[0]:  return JSONResponse(status_code=401, content={"message": sesion[1]})
     try:
-        print(documentos)
         documentos_list = [int(x) for x in documentos.split(",")]
         convocatoria = Convocatoria.obtener_por_id(id_convocatoria)
         if not convocatoria:
@@ -61,7 +49,6 @@ def postular_estudiante(
         estudiante = Estudiante.obtener_estudiante_por_id(identificacion)
         if not estudiante:
                return JSONResponse(status_code=409,content={"message": "Estudiante no existe"})
-        
         listDocumentos = []
         for i in documentos_list:
             doc_ori = Doc_ori.obtener_por_id(i)
@@ -88,32 +75,25 @@ def postular_estudiante(
             return JSONResponse(
                 status_code=201,content={"message": "Postulación creada con éxito"}
             )
-            
     except ValueError as ve:
-        # Manejar errores de negocio (como duplicados)
         return JSONResponse(
             status_code=409, 
             content={"message": str(ve)}
         )
     except Exception as e:
-        # Manejar errores inesperados
         print(e)
         return JSONResponse(
             status_code=500, 
             content={"message": "Error interno del servidor"}
         )
-
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.post("/postulacion/subir-archivo")
 async def subir_archivo(    
                 id_doc_ori: int = Form(),
                 file: UploadFile = File(None),
                 access_token: str = Cookie(None)):
-    
-    
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Estudiante,])
     if not sesion[0]:  return JSONResponse(status_code=401, content={"message": sesion[1]})
-    
     try:
         postulacion  = Postulacion.obtener_por_identificacion_usuario(sesion[1].get("id"))
         if not postulacion:
@@ -153,22 +133,17 @@ async def subir_archivo(
             content={"message": str(ve)}
         )
     except Exception as e:
-        print(str(e))
         return JSONResponse(
             status_code=500, 
             content={"message": "Error interno del servidor"}
         )
-
-
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.post("/postulacion/evaluar_doc")
 async def evaluar_documento(
                 id_postulacion: int = Form(),    
                 id_doc_ori: int = Form(),
                 motivo_rechazo: str = Form(None),
                 access_token: str = Cookie(None)):
-    
-    
     sesion = TokenManager.validar_sesion_token(access_token,[ERol.Coor_outgoing,ERol.Coor_incoming])
     if not sesion[0]:  return JSONResponse(status_code=401, content={"message": sesion[1]})
     
@@ -187,7 +162,6 @@ async def evaluar_documento(
                 break
         if not doc_estudiante:
             return JSONResponse(status_code=409,content={"message": "Documento no encontrado"})
-        
         if (not motivo_rechazo):
             # proceso aceptar documento
             if (doc_estudiante.estado in [EEstadoDoc.Subido,EEstadoDoc.Rechazado]):
@@ -220,10 +194,7 @@ async def evaluar_documento(
             status_code=500, 
             content={"message": "Error interno del servidor"}
         )
-
-
-
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.get("/postulacion/download/{id}/{id_doc_ori}")
 async def descargar_archivo(id: int,
                             id_doc_ori: int,
@@ -251,8 +222,7 @@ async def descargar_archivo(id: int,
     except Exception as e:
         print(e)
         return JSONResponse(status_code=500, content={'message': str(e)})
-    
-
+#-------------------------------------------------------------------------------------------------------------#
 @router.post("/postulacion/estado")
 async def cambiar_estado_postulacion(
                                     id_postulacion: int = Form(),
@@ -266,7 +236,6 @@ async def cambiar_estado_postulacion(
             return JSONResponse(status_code=409,content={"message": "Postulacion no encontrada"})
         if (accion == 1):
             postulacion.postular_postulacion()
-    
         elif (accion == 2):
             if postulacion.aceptar_postulacion():
                 nueva_movilidad = Movilidad(estado=EEstadoMovilidad.Documentar,
@@ -276,13 +245,10 @@ async def cambiar_estado_postulacion(
                 if movilidad_creada:
                     return JSONResponse(status_code=201,content={"message": "Postulación aceptada y se inicio el proceso de movilidad con éxito"})
                 return JSONResponse(status_code=409,content={"message": "ocurrio un error a iniciar el proceso de movilidad"})
-
         elif (accion == 3):
             postulacion.rechazar_postulacion()
-
         elif (accion == 4):
             postulacion.cancelar_postulacion()
-
         else:
             return JSONResponse(status_code=409,content={"message": "Acción no valida"})
         return JSONResponse(status_code=201,content={"message": "Postulación actualizada con éxito"})
